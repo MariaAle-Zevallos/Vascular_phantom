@@ -22,7 +22,7 @@
 |:---|:---|
 | **Estudiante** | María Alessandra Zevallos Rocano |
 | **Curso** | Electricidad y Magnetismo |
-| **Código** | 23130099 |
+| **Código** | 23130157 |
 | **Semestre académico** | 2026-II |
 
 **Lima, Perú — 2026**
