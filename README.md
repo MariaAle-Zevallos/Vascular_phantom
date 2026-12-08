@@ -559,7 +559,7 @@ Las corrientes indicadas son parámetros de simulación y no límites térmicos 
 
 ---
 
-## 8. Campo magnético de un solenoide finito
+## 8. Campo magnético de un Helmholtz finito
 
 El proyecto considera adicionalmente un solenoide experimental de aproximadamente 2000 espiras.
 
