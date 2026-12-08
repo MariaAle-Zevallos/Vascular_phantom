@@ -1,0 +1,3110 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Magnetic Vascular Phantom | UNMSM</title>
+
+<style>
+
+:root {
+    color-scheme: dark;
+    --bg: #07111d;
+    --panel: #101e2d;
+    --border: #294053;
+    --cyan: #63d8e5;
+    --text: #e5edf4;
+    --muted: #91a8bc;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+header small {
+    color: var(--cyan);
+    letter-spacing: 2px;
+}
+
+h1 {
+    margin: 10px 0;
+    font-size: 26px;
+}
+
+header p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0,1fr);
+}
+
+aside {
+    padding: 16px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    height: calc(100vh - 150px);
+    overflow-y: auto;
+}
+
+main {
+    min-width: 0;
+}
+
+details {
+    margin-bottom: 16px;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+summary {
+    color: var(--cyan);
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 16px;
+}
+
+.control {
+    margin: 13px 0;
+}
+
+.control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+output {
+    color: var(--cyan);
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+}
+
+input[type="checkbox"] {
+    accent-color: var(--cyan);
+}
+
+button, select, input[type="number"] {
+    width: 100%;
+    padding: 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #1a3043;
+    color: var(--text);
+    margin-bottom: 7px;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2b5267;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+#viewport {
+    height: 580px;
+    overflow: hidden;
+    position: relative;
+}
+
+#viewport canvas {
+    display: block;
+}
+
+.overlay {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: #07111ddd;
+    border: 1px solid var(--border);
+    padding: 13px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.8;
+    pointer-events: none;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 10px;
+    padding: 14px;
+}
+
+.metric {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+.metric small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.metric strong {
+    display: block;
+    margin-top: 10px;
+    color: var(--cyan);
+    font-size: 21px;
+}
+
+.graph {
+    margin: 14px;
+    padding: 15px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.graph h3 {
+    font-size: 13px;
+    margin: 0 0 15px;
+}
+
+#pulseGraph {
+    width: 100%;
+    height: 150px;
+}
+
+.note {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+    padding: 12px 16px;
+}
+
+#warning {
+    color: #efb67c;
+}
+
+footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+@media(max-width: 850px) {
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    aside {
+        height: auto;
+    }
+
+    #viewport {
+        height: 460px;
+    }
+
+    .metrics {
+        grid-template-columns: repeat(2,1fr);
+    }
+}
+
+</style>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+}
+</script>
+
+</head>
+
+<body>
+
+<header>
+
+    <small>UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS</small>
+
+    <h1>Magnetic Vascular Phantom</h1>
+
+    <p>
+        Laboratorio virtual de actuación magnetomecánica
+        y flujo vascular pulsátil<br>
+        María Alessandra Zevallos Rocano |
+        Electricidad y Magnetismo |
+        Proyecto final
+    </p>
+
+</header>
+
+<div class="layout">
+
+<aside>
+
+    <details open>
+
+        <summary>01 · Sistema electromagnético</summary>
+
+        <label>Configuración de referencia</label>
+
+        <select id="preset">
+            <option value="custom">Personalizada</option>
+            <option value="30">30 + 30 espiras</option>
+            <option value="50">50 + 50 espiras</option>
+            <option value="mixed" selected>30 + 50 espiras</option>
+            <option value="2000">2000 + 2000 espiras</option>
+        </select>
+
+        <div id="magneticControls"></div>
+
+        <label>
+            <input type="checkbox" id="fieldOn" checked>
+            Activar campo magnético
+        </label>
+
+        <br><br>
+
+        <label>
+            <input type="checkbox" id="showField" checked>
+            Mostrar vectores de campo
+        </label>
+
+    </details>
+
+    <details open>
+
+        <summary>02 · Microbobina y catéter</summary>
+
+        <div id="mechanicalControls"></div>
+
+        <label>Escala de deformación visual</label>
+
+        <select id="visualScale">
+            <option value="1">Escala física real</option>
+            <option value="100">Ampliación ×100</option>
+            <option value="1000" selected>Ampliación ×1000</option>
+        </select>
+
+        <button id="reverse">
+            Invertir polaridad central
+        </button>
+
+        <label>
+            <input type="checkbox" id="autoPolarity">
+            Alternar polaridad cada 3 segundos
+        </label>
+
+    </details>
+
+    <details open>
+
+        <summary>03 · Bombeo sanguíneo</summary>
+
+        <label>Fluido de trabajo</label>
+
+        <select id="fluid">
+            <option value="blood">Modelo de sangre</option>
+            <option value="water">Agua</option>
+        </select>
+
+        <div id="fluidControls"></div>
+
+        <button id="pumpToggle">
+            Apagar bomba
+        </button>
+
+    </details>
+
+    <details open>
+
+        <summary>04 · Movimiento del catéter</summary>
+
+        <div id="motionControls"></div>
+
+        <button id="auto">
+            Iniciar recorrido automático
+        </button>
+
+        <div class="buttons">
+            <button id="back">← Retroceder</button>
+            <button id="forward">Avanzar →</button>
+        </div>
+
+    </details>
+
+    <details open>
+
+        <summary>05 · Cámara y resultados</summary>
+
+        <button id="overview">Vista general</button>
+
+        <button id="focus">Acercar microbobina</button>
+
+        <button id="top">Vista superior</button>
+
+        <label>
+            <input type="checkbox" id="follow">
+            Seguir la microbobina
+        </label>
+
+        <br><br>
+
+        <button id="pause">Pausar simulación</button>
+
+        <button id="reset">Restablecer parámetros</button>
+
+        <button id="export">Exportar datos CSV</button>
+
+    </details>
+
+</aside>
+
+<main>
+
+    <div id="viewport">
+
+        <div class="overlay">
+
+            <b>VASCULAR PHANTOM · 3D</b><br>
+
+            🟠 Bobinados de cobre<br>
+            🔴 Fluido y trazadores<br>
+            ⚪ Catéter flexible<br>
+            🟢 Campo magnético externo<br><br>
+
+            Arrastrar: rotar cámara<br>
+            Rueda: acercar / alejar<br>
+
+            <span id="status"></span>
+
+        </div>
+
+    </div>
+
+    <div class="metrics">
+
+        <div class="metric">
+            <small>CAMPO MAGNÉTICO LOCAL</small>
+            <strong id="B">0 mT</strong>
+        </div>
+
+        <div class="metric">
+            <small>TORQUE DE FLEXIÓN</small>
+            <strong id="torque">0 nN·m</strong>
+        </div>
+
+        <div class="metric">
+            <small>DEFLEXIÓN CALCULADA</small>
+            <strong id="delta">0 µm</strong>
+        </div>
+
+        <div class="metric">
+            <small>ÁNGULO DE FLEXIÓN</small>
+            <strong id="angle">0°</strong>
+        </div>
+
+        <div class="metric">
+            <small>CAUDAL INSTANTÁNEO</small>
+            <strong id="Q">0 L/min</strong>
+        </div>
+
+        <div class="metric">
+            <small>VELOCIDAD DEL FLUIDO</small>
+            <strong id="velocity">0 cm/s</strong>
+        </div>
+
+        <div class="metric">
+            <small>NÚMERO DE REYNOLDS</small>
+            <strong id="Re">0</strong>
+        </div>
+
+        <div class="metric">
+            <small>POSICIÓN DE LA MICROBOBINA</small>
+            <strong id="distance">0 cm</strong>
+        </div>
+
+    </div>
+
+    <div class="graph">
+        <h3>Onda de bombeo pulsátil — Caudal vs. tiempo</h3>
+        <canvas id="pulseGraph"></canvas>
+    </div>
+
+    <p id="warning" class="note"></p>
+
+    <p class="note">
+        Modelo académico magnetostático y elástico.
+        El avance longitudinal es impuesto.
+        El flujo pulsátil utiliza una aproximación sinusoidal.
+        La deformación visual puede estar ampliada.
+        No se resuelve CFD ni interacción fluido-estructura completa.
+    </p>
+
+</main>
+
+</div>
+
+<footer>
+    María Alessandra Zevallos Rocano ·
+    Facultad de Ciencias Físicas · UNMSM · 2026
+</footer>
+
+<script type="module">
+
+import * as THREE from "three";
+
+import { OrbitControls } from
+    "three/addons/controls/OrbitControls.js";
+
+
+// ======================================================
+// 1. CONSTANTES FÍSICAS
+// ======================================================
+
+const MU0 = 4 * Math.PI * 1e-7;
+
+const VESSEL_RADIUS = 0.01;
+
+const MICRO_RADIUS = 0.0005;
+
+const MICRO_LENGTH = 0.006;
+
+const DE = 0.0019;
+
+const DI = 0.0012;
+
+const IG = Math.PI / 64 *
+    (DE ** 4 - DI ** 4);
+
+const AXIS_HEIGHT = 17;
+
+const $ = id => document.getElementById(id);
+
+const val = id => Number($(id).value);
+
+const clamp = (x,a,b) =>
+    Math.max(a, Math.min(b,x));
+
+const V = (x,y,z) =>
+    new THREE.Vector3(x,y,z);
+
+let time = 0;
+
+let position = 0;
+
+let visualDelta = 0;
+
+let flowPhase = 0;
+
+let motionDirection = 1;
+
+let running = true;
+
+let automatic = false;
+
+let pumpOn = true;
+
+let lastResults = {};
+
+let magneticDirty = true;
+
+
+// ======================================================
+// 2. CONTROLES INTERACTIVOS
+// ======================================================
+
+const controlDefinitions = {
+
+    magneticControls: [
+
+        ["n1","Espiras de la bobina 1",1,3000,1,30,""],
+
+        ["n2","Espiras de la bobina 2",1,3000,1,50,""],
+
+        ["i1","Corriente externa 1",-5,5,0.05,1,"A"],
+
+        ["i2","Corriente externa 2",-5,5,0.05,1,"A"],
+
+        ["radius","Radio medio",2,15,0.5,5,"cm"],
+
+        ["length","Longitud del bobinado",0.5,35,0.5,1,"cm"],
+
+        ["gap","Separación libre",2,30,0.5,4,"cm"]
+
+    ],
+
+    mechanicalControls: [
+
+        ["nc","Espiras centrales",1,100,1,15,""],
+
+        ["ic","Corriente central",-100,100,1,100,"mA"],
+
+        ["young","Módulo de Young",0.05,100,0.05,1,"MPa"],
+
+        ["free","Longitud flexible",1,10,0.5,4,"cm"]
+
+    ],
+
+    fluidControls: [
+
+        ["flow","Caudal medio",0,10,0.1,2,"L/min"],
+
+        ["bpm","Frecuencia cardíaca",40,180,1,75,"BPM"],
+
+        ["amplitude","Amplitud pulsátil",0,1,0.05,0.5,""]
+
+    ],
+
+    motionControls: [
+
+        ["position","Posición longitudinal",-20,25,0.1,0,"cm"],
+
+        ["speed","Velocidad impuesta",0.1,10,0.1,2,"cm/s"]
+
+    ]
+
+};
+
+function createControls() {
+
+    for (const [group, definitions] of
+        Object.entries(controlDefinitions)) {
+
+        definitions.forEach(def => {
+
+            const [id,label,min,max,step,initial,unit] = def;
+
+            const container = document.createElement("div");
+
+            container.className = "control";
+
+            container.innerHTML = `
+                <label for="${id}">
+                    ${label}
+                    <output id="${id}Out">
+                        ${initial} ${unit}
+                    </output>
+                </label>
+                <input
+                    id="${id}"
+                    type="range"
+                    min="${min}"
+                    max="${max}"
+                    step="${step}"
+                    value="${initial}"
+                >
+            `;
+
+            $(group).appendChild(container);
+
+        });
+
+    }
+
+}
+
+createControls();
+
+function updateControlLabels() {
+
+    for (const definitions of
+        Object.values(controlDefinitions)) {
+
+        definitions.forEach(def => {
+
+            const id = def[0];
+
+            const unit = def[6];
+
+            $(id+"Out").textContent =
+                `${val(id)} ${unit}`;
+
+        });
+
+    }
+
+}
+
+
+// ======================================================
+// 3. ESCENA TRIDIMENSIONAL
+// Unidades geométricas: centímetros.
+// ======================================================
+
+const viewport = $("viewport");
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x07111d);
+
+const camera = new THREE.PerspectiveCamera(
+    45,1,0.01,1000
+);
+
+camera.position.set(90,70,100);
+
+const renderer = new THREE.WebGLRenderer({
+
+    antialias: true
+
+});
+
+renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio,2)
+);
+
+viewport.appendChild(renderer.domElement);
+
+const orbit = new OrbitControls(
+    camera,
+    renderer.domElement
+);
+
+orbit.target.set(0,12,0);
+
+orbit.enableDamping = true;
+
+orbit.minDistance = 1;
+
+orbit.maxDistance = 350;
+
+scene.add(
+
+    new THREE.HemisphereLight(
+        0xe3f5ff,
+        0x243746,
+        2.5
+    )
+
+);
+
+const keyLight = new THREE.DirectionalLight(
+    0xffffff,3
+);
+
+keyLight.position.set(30,80,50);
+
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(
+    0x85cfff,1
+);
+
+fillLight.position.set(-40,30,-40);
+
+scene.add(fillLight);
+
+const grid = new THREE.GridHelper(
+    160,32,
+    0x34576d,
+    0x1a3044
+);
+
+scene.add(grid);
+
+
+// ======================================================
+// 4. MATERIALES
+// ======================================================
+
+const copper = new THREE.MeshStandardMaterial({
+
+    color: 0xc48340,
+
+    metalness: 0.75,
+
+    roughness: 0.3
+
+});
+
+const microCopper = new THREE.MeshStandardMaterial({
+
+    color: 0xffa945,
+
+    metalness: 0.65,
+
+    roughness: 0.22,
+
+    emissive: 0x6f3100,
+
+    emissiveIntensity: 0.3
+
+});
+
+const tubeMaterial = new THREE.MeshPhysicalMaterial({
+
+    color: 0x9dd9ee,
+
+    transparent: true,
+
+    opacity: 0.16,
+
+    depthWrite: false,
+
+    side: THREE.DoubleSide,
+
+    roughness: 0.2
+
+});
+
+const fluidMaterial = new THREE.MeshBasicMaterial({
+
+    color: 0xa91e36,
+
+    transparent: true,
+
+    opacity: 0.14,
+
+    depthWrite: false
+
+});
+
+const catheterMaterial =
+    new THREE.MeshStandardMaterial({
+
+        color: 0xe7f0fa,
+
+        roughness: 0.45
+
+    });
+
+const tracerMaterial =
+    new THREE.MeshStandardMaterial({
+
+        color: 0xe3475b,
+
+        roughness: 0.4
+
+    });
+
+const tankMaterial =
+    new THREE.MeshPhysicalMaterial({
+
+        color: 0xbde4f6,
+
+        opacity: 0.18,
+
+        transparent: true,
+
+        depthWrite: false
+
+    });
+
+
+// ======================================================
+// 5. FUNCIONES GEOMÉTRICAS
+// ======================================================
+
+function box(w,h,d,p,material) {
+
+    const mesh = new THREE.Mesh(
+
+        new THREE.BoxGeometry(w,h,d),
+
+        material
+
+    );
+
+    mesh.position.copy(p);
+
+    scene.add(mesh);
+
+    return mesh;
+
+}
+
+function tube(curve,radius,material,segments=100) {
+
+    const mesh = new THREE.Mesh(
+
+        new THREE.TubeGeometry(
+
+            curve,
+
+            segments,
+
+            radius,
+
+            16,
+
+            false
+
+        ),
+
+        material
+
+    );
+
+    scene.add(mesh);
+
+    return mesh;
+
+}
+
+function makeLabel(text,position,width=20) {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 1024;
+
+    canvas.height = 128;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#102337";
+
+    ctx.fillRect(0,0,1024,128);
+
+    ctx.fillStyle = "#e0f4ff";
+
+    ctx.font = "bold 44px Arial";
+
+    ctx.textAlign = "center";
+
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(text,512,64);
+
+    const sprite = new THREE.Sprite(
+
+        new THREE.SpriteMaterial({
+
+            map: new THREE.CanvasTexture(canvas),
+
+            depthTest: false
+
+        })
+
+    );
+
+    sprite.position.copy(position);
+
+    sprite.scale.set(width,width/8,1);
+
+    scene.add(sprite);
+
+    return sprite;
+
+}
+
+function clearGroup(group) {
+
+    const geometries = new Set();
+
+    group.traverse(object => {
+
+        if(object.geometry) {
+
+            geometries.add(object.geometry);
+
+        }
+
+    });
+
+    geometries.forEach(g => g.dispose());
+
+    group.clear();
+
+}
+
+
+// ======================================================
+// 6. BASE EXPERIMENTAL
+// ======================================================
+
+box(
+
+    110,1,105,
+
+    V(0,-0.5,0),
+
+    new THREE.MeshStandardMaterial({
+
+        color: 0x24384a,
+
+        roughness: 0.8
+
+    })
+
+);
+
+
+// ======================================================
+// 7. RESERVORIO
+// ======================================================
+
+box(
+
+    22,9,15,
+
+    V(-42,4.5,-14),
+
+    tankMaterial
+
+);
+
+const reservoirFluid = box(
+
+    21,5,14,
+
+    V(-42,2.8,-14),
+
+    fluidMaterial
+
+);
+
+makeLabel(
+
+    "RESERVORIO",
+
+    V(-42,12,-14),
+
+    20
+
+);
+
+
+// ======================================================
+// 8. BOMBA DE RECIRCULACIÓN
+// ======================================================
+
+const pumpMaterial =
+    new THREE.MeshStandardMaterial({
+
+        color: 0x49677c,
+
+        metalness: 0.6,
+
+        roughness: 0.35
+
+    });
+
+const pump = new THREE.Mesh(
+
+    new THREE.CylinderGeometry(
+        2.8,2.8,6,32
+    ),
+
+    pumpMaterial
+
+);
+
+pump.rotation.z = Math.PI/2;
+
+pump.position.set(
+    -36,
+    AXIS_HEIGHT,
+    0
+);
+
+scene.add(pump);
+
+makeLabel(
+
+    "BOMBA · 12 V",
+
+    V(-36,AXIS_HEIGHT+6,0),
+
+    18
+
+);
+
+
+// ======================================================
+// 9. PHANTOM VASCULAR RECTO
+// ======================================================
+
+const straight = new THREE.LineCurve3(
+
+    V(-30,AXIS_HEIGHT,0),
+
+    V(30,AXIS_HEIGHT,0)
+
+);
+
+const suction = new THREE.CatmullRomCurve3([
+
+    V(-42,4,-14),
+
+    V(-47,7,-9),
+
+    V(-45,AXIS_HEIGHT,-3),
+
+    V(-39,AXIS_HEIGHT,0)
+
+]);
+
+const pumpConnection =
+    new THREE.LineCurve3(
+
+        V(-39,AXIS_HEIGHT,0),
+
+        V(-30,AXIS_HEIGHT,0)
+
+    );
+
+const returnPath =
+    new THREE.CatmullRomCurve3([
+
+        V(30,AXIS_HEIGHT,0),
+
+        V(40,AXIS_HEIGHT,0),
+
+        V(44,8,-8),
+
+        V(40,4,-22),
+
+        V(-28,4,-22),
+
+        V(-42,4,-14)
+
+    ]);
+
+tube(straight,1.10,tubeMaterial);
+
+tube(suction,1.10,tubeMaterial);
+
+tube(returnPath,1.10,tubeMaterial);
+
+tube(
+
+    new THREE.LineCurve3(
+
+        V(-33,AXIS_HEIGHT,0),
+
+        V(-30,AXIS_HEIGHT,0)
+
+    ),
+
+    1.10,
+
+    tubeMaterial
+
+);
+
+tube(straight,0.97,fluidMaterial);
+
+tube(suction,0.97,fluidMaterial);
+
+tube(returnPath,0.97,fluidMaterial);
+
+makeLabel(
+
+    "PHANTOM RECTO · 60 cm · Ø 2 cm",
+
+    V(19,AXIS_HEIGHT+5,0),
+
+    32
+
+);
+
+const flowPath = new THREE.CurvePath();
+
+flowPath.add(suction);
+
+flowPath.add(pumpConnection);
+
+flowPath.add(straight);
+
+flowPath.add(returnPath);
+
+const totalLength = flowPath.getLength();
+
+
+// ======================================================
+// 10. PARTÍCULAS DEL FLUIDO
+// ======================================================
+
+const particles = [];
+
+const tracerGeometry =
+    new THREE.SphereGeometry(
+        0.13,8,8
+    );
+
+for(let j=0;j<180;j++) {
+
+    const particle = new THREE.Mesh(
+
+        tracerGeometry,
+
+        tracerMaterial
+
+    );
+
+    particle.scale.set(1.5,0.65,1);
+
+    scene.add(particle);
+
+    const angle =
+        j * 2.399963229728653;
+
+    const radialOffset =
+        0.75 * Math.sqrt(
+            (j % 23) / 23
+        );
+
+    particles.push({
+
+        mesh: particle,
+
+        offset: j/180,
+
+        radialOffset,
+
+        angle
+
+    });
+
+}
+
+
+// ======================================================
+// 11. BOBINAS EXTERNAS
+// Eje magnético Z.
+// ======================================================
+
+const coilGroup = new THREE.Group();
+
+scene.add(coilGroup);
+
+let coilLabels = [];
+
+function buildCoils() {
+
+    clearGroup(coilGroup);
+
+    coilLabels.forEach(label => {
+
+        scene.remove(label);
+
+        label.material.map.dispose();
+
+        label.material.dispose();
+
+    });
+
+    coilLabels = [];
+
+    const R = val("radius");
+
+    const L = val("length");
+
+    const gap = val("gap");
+
+    const center = (gap+L)/2;
+
+    const counts = [
+        val("n1"),
+        val("n2")
+    ];
+
+    const centers = [
+        -center,
+        center
+    ];
+
+    for(let k=0;k<2;k++) {
+
+        // Representación visual reducida del bobinado.
+        // La física utiliza el número de espiras configurado.
+
+        const visualTurns = Math.min(
+
+            80,
+
+            Math.max(
+                1,
+                counts[k]
+            )
+
+        );
+
+        const wireRadius = Math.min(
+            0.12,
+            Math.max(
+                0.035,
+                L/(2*visualTurns)
+            )
+        );
+
+        const ringGeometry =
+            new THREE.TorusGeometry(
+
+                R,
+
+                wireRadius,
+
+                8,
+
+                64
+
+            );
+
+        for(let j=0;j<visualTurns;j++) {
+
+            const ring = new THREE.Mesh(
+
+                ringGeometry,
+
+                copper
+
+            );
+
+            ring.position.set(
+
+                0,
+
+                AXIS_HEIGHT,
+
+                centers[k]-L/2+
+                L*(j+0.5)/visualTurns
+
+            );
+
+            coilGroup.add(ring);
+
+        }
+
+        coilLabels.push(
+
+            makeLabel(
+
+                `BOBINA ${k+1} · ${counts[k]} ESPIRAS`,
+
+                V(
+                    0,
+                    AXIS_HEIGHT+R+3,
+                    centers[k]
+                ),
+
+                24
+
+            )
+
+        );
+
+    }
+
+}
+
+
+// ======================================================
+// 12. INTEGRACIÓN NUMÉRICA DE BIOT-SAVART
+// ======================================================
+//
+// Cada bobinado se representa mediante una distribución
+// uniforme de espiras circulares.
+//
+// Para N elevado se emplea cuadratura axial ponderada.
+//
+// El campo se calcula en el eje longitudinal del phantom.
+// ======================================================
+
+function coilFieldAtX(
+    x,
+    R,
+    L,
+    center,
+    N
+) {
+
+    const axialSamples =
+        Math.min(N,48);
+
+    const angularSamples = 72;
+
+    const dTheta =
+        2*Math.PI/angularSamples;
+
+    const weight =
+        N/axialSamples;
+
+    let Bx=0;
+
+    let By=0;
+
+    let Bz=0;
+
+    for(let j=0;j<axialSamples;j++) {
+
+        const zCoil = center-L/2+
+            L*(j+0.5)/axialSamples;
+
+        for(let k=0;k<angularSamples;k++) {
+
+            const theta =
+                (k+0.5)*dTheta;
+
+            const c = Math.cos(theta);
+
+            const s = Math.sin(theta);
+
+            // Posición del elemento conductor.
+
+            const xp = R*c;
+
+            const yp = R*s;
+
+            const zp = zCoil;
+
+            // Vector fuente-observador.
+
+            const rx = x-xp;
+
+            const ry = -yp;
+
+            const rz = -zp;
+
+            // Elemento diferencial de longitud.
+
+            const dlx = -R*s*dTheta;
+
+            const dly = R*c*dTheta;
+
+            const dlz = 0;
+
+            const r2 =
+                rx*rx+
+                ry*ry+
+                rz*rz;
+
+            const denominator =
+                Math.pow(r2,1.5);
+
+            // Producto vectorial dl × r.
+
+            Bx +=
+                (dly*rz-dlz*ry)/denominator;
+
+            By +=
+                (dlz*rx-dlx*rz)/denominator;
+
+            Bz +=
+                (dlx*ry-dly*rx)/denominator;
+
+        }
+
+    }
+
+    const factor =
+        MU0*weight/(4*Math.PI);
+
+    // Campo por unidad de corriente: T/A.
+
+    return [
+
+        factor*Bx,
+
+        factor*By,
+
+        factor*Bz
+
+    ];
+
+}
+
+
+// ======================================================
+// 13. TABLAS DE CAMPO MAGNÉTICO
+// ======================================================
+//
+// Se precalcula el campo por amperio.
+// Esto evita integrar Biot-Savart en cada fotograma.
+// ======================================================
+
+const X_MIN = -30;
+
+const X_MAX = 30;
+
+const DX = 0.5;
+
+let table1 = [];
+
+let table2 = [];
+
+function rebuildField() {
+
+    const R = val("radius")/100;
+
+    const L = val("length")/100;
+
+    const gap = val("gap")/100;
+
+    const center = (L+gap)/2;
+
+    table1 = [];
+
+    table2 = [];
+
+    for(
+        let x=X_MIN;
+        x<=X_MAX+1e-8;
+        x+=DX
+    ) {
+
+        table1.push(
+
+            coilFieldAtX(
+
+                x/100,
+
+                R,
+
+                L,
+
+                -center,
+
+                val("n1")
+
+            )
+
+        );
+
+        table2.push(
+
+            coilFieldAtX(
+
+                x/100,
+
+                R,
+
+                L,
+
+                center,
+
+                val("n2")
+
+            )
+
+        );
+
+    }
+
+    buildCoils();
+
+    magneticDirty = false;
+
+}
+
+function interpolateField(table,x) {
+
+    const u = clamp(
+
+        (x-X_MIN)/DX,
+
+        0,
+
+        table.length-1
+
+    );
+
+    const index = Math.floor(u);
+
+    const next = Math.min(
+        index+1,
+        table.length-1
+    );
+
+    const fraction = u-index;
+
+    return table[index].map(
+
+        (b,k) =>
+            b*(1-fraction)+
+            table[next][k]*fraction
+
+    );
+
+}
+
+function fieldAt(x) {
+
+    if(!$("fieldOn").checked) {
+
+        return V(0,0,0);
+
+    }
+
+    const b1 =
+        interpolateField(table1,x);
+
+    const b2 =
+        interpolateField(table2,x);
+
+    const i1 = val("i1");
+
+    const i2 = val("i2");
+
+    return V(
+
+        i1*b1[0]+i2*b2[0],
+
+        i1*b1[1]+i2*b2[1],
+
+        i1*b1[2]+i2*b2[2]
+
+    );
+
+}
+
+
+// ======================================================
+// 14. VECTORES DEL CAMPO MAGNÉTICO
+// ======================================================
+
+const fieldArrows = [];
+
+for(let j=0;j<17;j++) {
+
+    const x=-24+3*j;
+
+    const arrow = new THREE.ArrowHelper(
+
+        V(0,0,1),
+
+        V(x,AXIS_HEIGHT+1.7,0),
+
+        2,
+
+        0x36d8ad,
+
+        0.5,
+
+        0.3
+
+    );
+
+    scene.add(arrow);
+
+    fieldArrows.push({
+        arrow,
+        x
+    });
+
+}
+
+function updateFieldArrows() {
+
+    for(const item of fieldArrows) {
+
+        const B = fieldAt(item.x);
+
+        const magnitude = B.length();
+
+        item.arrow.visible =
+
+            $("showField").checked &&
+
+            magnitude>1e-10;
+
+        if(item.arrow.visible) {
+
+            item.arrow.setDirection(
+
+                B.clone().normalize()
+
+            );
+
+            const size = clamp(
+
+                magnitude*250,
+
+                0.3,
+
+                5
+
+            );
+
+            item.arrow.setLength(
+
+                size,
+
+                size*0.24,
+
+                size*0.16
+
+            );
+
+        }
+
+    }
+
+}
+
+
+// ======================================================
+// 15. MICROBOBINA DISTAL
+// ======================================================
+
+const microcoil = new THREE.Group();
+
+scene.add(microcoil);
+
+let previousMicroTurns = -1;
+
+function buildMicrocoil() {
+
+    const turns = val("nc");
+
+    if(turns===previousMicroTurns) return;
+
+    previousMicroTurns=turns;
+
+    clearGroup(microcoil);
+
+    const visualTurns =
+        Math.min(turns,60);
+
+    // Ampliación geométrica del radio para distinguir
+    // la microbobina en la escena general.
+
+    const ringGeometry =
+        new THREE.TorusGeometry(
+
+            0.12,
+
+            0.012,
+
+            8,
+
+            32
+
+        );
+
+    for(let j=0;j<visualTurns;j++) {
+
+        const ring = new THREE.Mesh(
+
+            ringGeometry,
+
+            microCopper
+
+        );
+
+        ring.rotation.y =
+            Math.PI/2;
+
+        ring.position.x =
+            -0.3+
+            0.6*(j+0.5)/visualTurns;
+
+        microcoil.add(ring);
+
+    }
+
+}
+
+const microLabel = makeLabel(
+
+    "MICROBOBINA DISTAL",
+
+    V(0,AXIS_HEIGHT+3,0),
+
+    9
+
+);
+
+const momentArrow =
+    new THREE.ArrowHelper(
+
+        V(1,0,0),
+
+        V(0,AXIS_HEIGHT,0),
+
+        1.4,
+
+        0xffb756,
+
+        0.3,
+
+        0.2
+
+    );
+
+scene.add(momentArrow);
+
+
+// ======================================================
+// 16. MODELO MAGNETOMECÁNICO
+// ======================================================
+
+function calculateMechanics() {
+
+    const B = fieldAt(position);
+
+    let centralCurrent =
+        val("ic")/1000;
+
+    if($("autoPolarity").checked) {
+
+        centralCurrent *=
+
+            Math.floor(time/3)%2===0
+
+                ? 1 : -1;
+
+    }
+
+    const Nc = val("nc");
+
+    const m = Nc*
+        centralCurrent*
+        Math.PI*
+        MICRO_RADIUS**2;
+
+    // Momento inicialmente orientado sobre el eje X.
+
+    const moment =
+        V(m,0,0);
+
+    // Torque magnético vectorial.
+
+    const torque =
+
+        moment.clone().cross(B);
+
+    // Convenio:
+    // torque negativo sobre Y produce flexión positiva Z.
+
+    const bendingTorque =
+        -torque.y;
+
+    const E =
+        val("young")*1e6;
+
+    const Lf =
+        val("free")/100;
+
+    const delta =
+        bendingTorque*Lf**2/
+        (2*E*IG);
+
+    const phi =
+        bendingTorque*Lf/
+        (E*IG);
+
+    return {
+
+        B,
+
+        m,
+
+        moment,
+
+        torque,
+
+        bendingTorque,
+
+        E,
+
+        Lf,
+
+        delta,
+
+        phi,
+
+        centralCurrent
+
+    };
+
+}
+
+
+// ======================================================
+// 17. DEFORMACIÓN TRIDIMENSIONAL
+// ======================================================
+
+class CatheterCurve extends THREE.Curve {
+
+    constructor(x,freeLength,deflection) {
+
+        super();
+
+        this.x=x;
+
+        this.freeLength=freeLength;
+
+        this.deflection=deflection;
+
+    }
+
+    getPoint(t,target=new THREE.Vector3()) {
+
+        const x=-30+t*(this.x+30);
+
+        const root =
+            this.x-this.freeLength;
+
+        const s = clamp(
+
+            (x-root)/this.freeLength,
+
+            0,
+
+            1
+
+        );
+
+        return target.set(
+
+            x,
+
+            AXIS_HEIGHT,
+
+            this.deflection*s*s
+
+        );
+
+    }
+
+}
+
+let catheterMesh = null;
+
+function updateCatheter(physics,dt) {
+
+    const requestedVisual =
+        physics.delta*
+        100*
+        val("visualScale");
+
+    // Limitación estrictamente gráfica.
+    // No constituye una solución de contacto.
+
+    const target = clamp(
+
+        requestedVisual,
+
+        -0.72,
+
+        0.72
+
+    );
+
+    visualDelta +=
+
+        (target-visualDelta)*
+        (1-Math.exp(-dt/0.18));
+
+    if(catheterMesh) {
+
+        scene.remove(catheterMesh);
+
+        catheterMesh.geometry.dispose();
+
+    }
+
+    const curve = new CatheterCurve(
+
+        position,
+
+        val("free"),
+
+        visualDelta
+
+    );
+
+    catheterMesh = tube(
+
+        curve,
+
+        DE*100/2,
+
+        catheterMaterial,
+
+        80
+
+    );
+
+    microcoil.position.set(
+
+        position,
+
+        AXIS_HEIGHT,
+
+        visualDelta
+
+    );
+
+    const visualAngle = Math.atan2(
+
+        2*visualDelta,
+
+        val("free")
+
+    );
+
+    microcoil.rotation.y =
+        -visualAngle;
+
+    microLabel.position.set(
+
+        position,
+
+        AXIS_HEIGHT+2.5,
+
+        visualDelta
+
+    );
+
+    momentArrow.position.copy(
+
+        microcoil.position
+
+    );
+
+    momentArrow.visible =
+        Math.abs(physics.m)>1e-12;
+
+    if(momentArrow.visible) {
+
+        // El vector se dibuja según la orientación
+        // física estimada, no la ampliación gráfica.
+
+        const sign =
+            Math.sign(physics.m);
+
+        momentArrow.setDirection(
+
+            V(
+
+                sign*Math.cos(physics.phi),
+
+                0,
+
+                sign*Math.sin(physics.phi)
+
+            ).normalize()
+
+        );
+
+    }
+
+    return requestedVisual;
+
+}
+
+
+// ======================================================
+// 18. MODELO DE BOMBEO PULSÁTIL
+// ======================================================
+
+function calculateFlow() {
+
+    const Q0 = val("flow");
+
+    const bpm = val("bpm");
+
+    const amplitude = val("amplitude");
+
+    const frequency =
+        bpm/60;
+
+    const omega =
+        2*Math.PI*frequency;
+
+    const Q = pumpOn
+
+        ? Q0*(
+            1+
+            amplitude*Math.sin(omega*time)
+        )
+
+        : 0;
+
+    // Conversión de L/min a m³/s.
+
+    const Q_SI =
+        Q*1e-3/60;
+
+    const area =
+        Math.PI*VESSEL_RADIUS**2;
+
+    const velocity =
+        Q_SI/area;
+
+    const isBlood =
+        $("fluid").value==="blood";
+
+    // Sangre: aproximación newtoniana.
+
+    const density =
+        isBlood ? 1060 : 998;
+
+    const viscosity =
+        isBlood ? 0.0035 : 0.001;
+
+    const Reynolds =
+
+        density*
+        velocity*
+        2*VESSEL_RADIUS/
+        viscosity;
+
+    return {
+
+        Q,
+
+        Q0,
+
+        bpm,
+
+        amplitude,
+
+        velocity,
+
+        density,
+
+        viscosity,
+
+        Reynolds,
+
+        isBlood
+
+    };
+
+}
+
+
+// ======================================================
+// 19. TRANSPORTE DE TRAZADORES
+// ======================================================
+
+function updateParticles(flow,dt) {
+
+    flowPhase = (
+
+        flowPhase+
+        flow.velocity*100*dt/totalLength
+
+    )%1;
+
+    tracerMaterial.color.setHex(
+
+        flow.isBlood
+
+            ? 0xe3475b
+
+            : 0x4ac9fa
+
+    );
+
+    fluidMaterial.color.setHex(
+
+        flow.isBlood
+
+            ? 0xa91e36
+
+            : 0x169dd8
+
+    );
+
+    const yReference =
+        V(0,1,0);
+
+    for(const particle of particles) {
+
+        const u = (
+
+            flowPhase+
+            particle.offset
+
+        )%1;
+
+        const point =
+            flowPath.getPointAt(u);
+
+        const tangent =
+
+            flowPath.getTangentAt(u)
+                .normalize();
+
+        const reference =
+            Math.abs(
+                tangent.dot(yReference)
+            )>0.95
+
+                ? V(0,0,1)
+
+                : yReference;
+
+        const normal =
+            tangent.clone()
+                .cross(reference)
+                .normalize();
+
+        const binormal =
+            tangent.clone()
+                .cross(normal)
+                .normalize();
+
+        point.addScaledVector(
+
+            normal,
+
+            particle.radialOffset*
+            Math.cos(particle.angle)
+
+        );
+
+        point.addScaledVector(
+
+            binormal,
+
+            particle.radialOffset*
+            Math.sin(particle.angle)
+
+        );
+
+        particle.mesh.position.copy(point);
+
+        particle.mesh.quaternion.setFromUnitVectors(
+
+            V(1,0,0),
+
+            tangent
+
+        );
+
+    }
+
+    pumpMaterial.emissive.setHex(
+        pumpOn ? 0x0c4149 : 0x000000
+    );
+
+    pumpMaterial.emissiveIntensity =
+        pumpOn ? 0.6 : 0;
+
+}
+
+
+// ======================================================
+// 20. GRÁFICA DE BOMBEO EN TIEMPO REAL
+// ======================================================
+
+const pulseCanvas = $("pulseGraph");
+
+const pulseCtx =
+    pulseCanvas.getContext("2d");
+
+function drawPulseGraph(flow) {
+
+    const w =
+        pulseCanvas.clientWidth;
+
+    const h =
+        pulseCanvas.clientHeight;
+
+    if(!w || !h) return;
+
+    if(
+
+        pulseCanvas.width!==w ||
+
+        pulseCanvas.height!==h
+
+    ) {
+
+        pulseCanvas.width=w;
+
+        pulseCanvas.height=h;
+
+    }
+
+    pulseCtx.clearRect(0,0,w,h);
+
+    const left=43;
+
+    const right=w-12;
+
+    const top=10;
+
+    const bottom=h-28;
+
+    const duration =
+        180/flow.bpm;
+
+    const maxQ =
+        Math.max(
+            1,
+            flow.Q0*(1+flow.amplitude)*1.15
+        );
+
+    const startTime =
+        time-duration;
+
+    pulseCtx.font="11px Arial";
+
+    pulseCtx.fillStyle="#91a8bc";
+
+    for(let j=0;j<=4;j++) {
+
+        const y=
+            top+(bottom-top)*j/4;
+
+        pulseCtx.strokeStyle="#294053";
+
+        pulseCtx.beginPath();
+
+        pulseCtx.moveTo(left,y);
+
+        pulseCtx.lineTo(right,y);
+
+        pulseCtx.stroke();
+
+        pulseCtx.fillText(
+
+            (maxQ*(1-j/4)).toFixed(1),
+
+            5,
+
+            y+3
+
+        );
+
+    }
+
+    pulseCtx.beginPath();
+
+    pulseCtx.strokeStyle="#e3475b";
+
+    pulseCtx.lineWidth=2;
+
+    const samples=200;
+
+    for(let j=0;j<=samples;j++) {
+
+        const t =
+            startTime+
+            duration*j/samples;
+
+        const Q = pumpOn
+
+            ? flow.Q0*(
+
+                1+
+                flow.amplitude*
+                Math.sin(
+
+                    2*Math.PI*
+                    flow.bpm*t/60
+
+                )
+
+            )
+
+            : 0;
+
+        const x =
+            left+
+            (right-left)*j/samples;
+
+        const y =
+            bottom-
+            (bottom-top)*Q/maxQ;
+
+        if(j===0) {
+
+            pulseCtx.moveTo(x,y);
+
+        } else {
+
+            pulseCtx.lineTo(x,y);
+
+        }
+
+    }
+
+    pulseCtx.stroke();
+
+    pulseCtx.fillStyle="#91a8bc";
+
+    pulseCtx.fillText(
+        "Q (L/min)",5,10
+    );
+
+    pulseCtx.fillText(
+
+        `Ventana temporal: ${duration.toFixed(2)} s`,
+
+        left,
+
+        h-6
+
+    );
+
+    const currentY =
+        bottom-
+        (bottom-top)*flow.Q/maxQ;
+
+    pulseCtx.fillStyle="#ff8995";
+
+    pulseCtx.beginPath();
+
+    pulseCtx.arc(
+
+        right,
+
+        currentY,
+
+        4,
+
+        0,
+
+        2*Math.PI
+
+    );
+
+    pulseCtx.fill();
+
+}
+
+
+// ======================================================
+// 21. RESULTADOS NUMÉRICOS
+// ======================================================
+
+function updateMetrics(
+    mechanics,
+    flow,
+    requestedVisual
+) {
+
+    $("B").textContent =
+
+        (mechanics.B.length()*1000)
+            .toFixed(3)+" mT";
+
+    $("torque").textContent =
+
+        (mechanics.bendingTorque*1e9)
+            .toFixed(3)+" nN·m";
+
+    $("delta").textContent =
+
+        (mechanics.delta*1e6)
+            .toFixed(3)+" µm";
+
+    $("angle").textContent =
+
+        (mechanics.phi*180/Math.PI)
+            .toFixed(4)+"°";
+
+    $("Q").textContent =
+
+        flow.Q.toFixed(2)+" L/min";
+
+    $("velocity").textContent =
+
+        (flow.velocity*100)
+            .toFixed(2)+" cm/s";
+
+    $("Re").textContent =
+
+        flow.Reynolds.toFixed(0);
+
+    $("distance").textContent =
+
+        (position+30)
+            .toFixed(2)+" cm";
+
+    let warning="";
+
+    if(Math.abs(requestedVisual)>0.72) {
+
+        warning +=
+
+            "La deformación visual está limitada " +
+
+            "por la geometría del conducto. ";
+
+    }
+
+    if(Math.abs(mechanics.phi)>0.1) {
+
+        warning +=
+
+            "La aproximación de pequeñas " +
+
+            "rotaciones puede perder validez. ";
+
+    }
+
+    if(
+
+        Math.abs(val("i1"))>0.5 ||
+
+        Math.abs(val("i2"))>0.5
+
+    ) {
+
+        warning +=
+
+            "Corrientes teóricas no validadas " +
+
+            "eléctrica ni térmicamente. ";
+
+    }
+
+    warning +=
+
+        "Geometría de referencia editable. " +
+
+        "El avance axial no representa propulsión " +
+
+        "magnética autónoma.";
+
+    $("warning").textContent=warning;
+
+    lastResults = {
+
+        time_s: time,
+
+        N1: val("n1"),
+
+        N2: val("n2"),
+
+        I1_A: $("fieldOn").checked
+            ? val("i1") : 0,
+
+        I2_A: $("fieldOn").checked
+            ? val("i2") : 0,
+
+        radius_cm: val("radius"),
+
+        coil_length_cm: val("length"),
+
+        gap_cm: val("gap"),
+
+        Nc: val("nc"),
+
+        Ic_A: mechanics.centralCurrent,
+
+        Bx_T: mechanics.B.x,
+
+        By_T: mechanics.B.y,
+
+        Bz_T: mechanics.B.z,
+
+        B_mT: mechanics.B.length()*1000,
+
+        torque_x_Nm: mechanics.torque.x,
+
+        torque_y_Nm: mechanics.torque.y,
+
+        torque_z_Nm: mechanics.torque.z,
+
+        bending_torque_nNm:
+
+            mechanics.bendingTorque*1e9,
+
+        E_MPa: mechanics.E/1e6,
+
+        deflection_um:
+
+            mechanics.delta*1e6,
+
+        angle_deg:
+
+            mechanics.phi*180/Math.PI,
+
+        position_cm: position+30,
+
+        flow_L_min: flow.Q,
+
+        velocity_cm_s:
+
+            flow.velocity*100,
+
+        Reynolds: flow.Reynolds,
+
+        BPM: flow.bpm,
+
+        fluid: $("fluid").value
+
+    };
+
+}
+
+
+// ======================================================
+// 22. CONFIGURACIONES DE BOBINAS
+// ======================================================
+
+$("preset").onchange=()=>{
+
+    const preset=$("preset").value;
+
+    if(preset==="custom") return;
+
+    if(preset==="2000") {
+
+        $("n1").value=2000;
+
+        $("n2").value=2000;
+
+        $("radius").value=7.5;
+
+        $("length").value=30;
+
+        $("gap").value=5;
+
+    } else {
+
+        $("n1").value=
+
+            preset==="mixed"
+
+                ? 30
+
+                : Number(preset);
+
+        $("n2").value=
+
+            preset==="mixed"
+
+                ? 50
+
+                : Number(preset);
+
+        $("radius").value=5;
+
+        $("length").value=1;
+
+        $("gap").value=4;
+
+    }
+
+    magneticDirty=true;
+
+    updateControlLabels();
+
+};
+
+for(const id of [
+
+    "n1",
+
+    "n2",
+
+    "radius",
+
+    "length",
+
+    "gap"
+
+]) {
+
+    $(id).addEventListener(
+
+        "input",
+
+        ()=>{
+
+            magneticDirty=true;
+
+            $("preset").value="custom";
+
+        }
+
+    );
+
+}
+
+
+// ======================================================
+// 23. MOVIMIENTO LONGITUDINAL
+// ======================================================
+
+function setAutomatic(state) {
+
+    automatic=state;
+
+    $("auto").textContent=
+
+        automatic
+
+            ? "Detener recorrido automático"
+
+            : "Iniciar recorrido automático";
+
+}
+
+$("auto").onclick=()=>{
+
+    setAutomatic(!automatic);
+
+};
+
+function changePosition(x) {
+
+    const previous=position;
+
+    position=clamp(x,-20,25);
+
+    $("position").value=position;
+
+    if($("follow").checked) {
+
+        const dx=position-previous;
+
+        camera.position.x+=dx;
+
+        orbit.target.x+=dx;
+
+    }
+
+}
+
+$("position").oninput=()=>{
+
+    setAutomatic(false);
+
+    changePosition(
+
+        val("position")
+
+    );
+
+};
+
+$("forward").onclick=()=>{
+
+    setAutomatic(false);
+
+    changePosition(position+1);
+
+};
+
+$("back").onclick=()=>{
+
+    setAutomatic(false);
+
+    changePosition(position-1);
+
+};
+
+$("reverse").onclick=()=>{
+
+    $("autoPolarity").checked=false;
+
+    $("ic").value=-val("ic");
+
+};
+
+$("pumpToggle").onclick=()=>{
+
+    pumpOn=!pumpOn;
+
+    $("pumpToggle").textContent=
+
+        pumpOn
+
+            ? "Apagar bomba"
+
+            : "Encender bomba";
+
+};
+
+
+// ======================================================
+// 24. CÁMARAS INTERACTIVAS
+// ======================================================
+
+function overviewCamera() {
+
+    $("follow").checked=false;
+
+    camera.position.set(
+
+        90,70,100
+
+    );
+
+    orbit.target.set(
+
+        0,12,0
+
+    );
+
+    orbit.update();
+
+}
+
+$("overview").onclick=overviewCamera;
+
+$("focus").onclick=()=>{
+
+    camera.position.set(
+
+        position+2,
+
+        AXIS_HEIGHT+2,
+
+        4
+
+    );
+
+    orbit.target.set(
+
+        position,
+
+        AXIS_HEIGHT,
+
+        visualDelta
+
+    );
+
+    $("follow").checked=true;
+
+    orbit.update();
+
+};
+
+$("top").onclick=()=>{
+
+    $("follow").checked=false;
+
+    camera.position.set(
+
+        0,110,0.1
+
+    );
+
+    orbit.target.set(
+
+        0,AXIS_HEIGHT,0
+
+    );
+
+    orbit.update();
+
+};
+
+$("pause").onclick=()=>{
+
+    running=!running;
+
+    $("pause").textContent=
+
+        running
+
+            ? "Pausar simulación"
+
+            : "Reanudar simulación";
+
+};
+
+
+// ======================================================
+// 25. RESTABLECER PARÁMETROS
+// ======================================================
+
+$("reset").onclick=()=>{
+
+    for(const definitions of
+
+        Object.values(controlDefinitions)) {
+
+        definitions.forEach(def=>{
+
+            $(def[0]).value=def[5];
+
+        });
+
+    }
+
+    time=0;
+
+    position=0;
+
+    flowPhase=0;
+
+    visualDelta=0;
+
+    running=true;
+
+    pumpOn=true;
+
+    motionDirection=1;
+
+    magneticDirty=true;
+
+    $("preset").value="mixed";
+
+    $("fieldOn").checked=true;
+
+    $("showField").checked=true;
+
+    $("autoPolarity").checked=false;
+
+    $("visualScale").value="1000";
+
+    $("fluid").value="blood";
+
+    $("pause").textContent="Pausar simulación";
+
+    $("pumpToggle").textContent="Apagar bomba";
+
+    setAutomatic(false);
+
+    overviewCamera();
+
+};
+
+
+// ======================================================
+// 26. EXPORTACIÓN DE RESULTADOS
+// ======================================================
+
+$("export").onclick=()=>{
+
+    const keys=
+
+        Object.keys(lastResults);
+
+    if(!keys.length) return;
+
+    const csv=
+
+        keys.join(",")+"\n"+
+
+        keys.map(
+
+            key=>lastResults[key]
+
+        ).join(",");
+
+    const blob=new Blob(
+
+        [csv],
+
+        {type:"text/csv;charset=utf-8"}
+
+    );
+
+    const url=
+
+        URL.createObjectURL(blob);
+
+    const anchor=
+
+        document.createElement("a");
+
+    anchor.href=url;
+
+    anchor.download=
+
+        "magnetic_vascular_phantom.csv";
+
+    anchor.click();
+
+    setTimeout(
+
+        ()=>URL.revokeObjectURL(url),
+
+        1000
+
+    );
+
+};
+
+
+// ======================================================
+// 27. ANIMACIÓN PRINCIPAL
+// ======================================================
+
+const clock=new THREE.Clock();
+
+let accumulator=0;
+
+function animate() {
+
+    const frameDt=
+
+        Math.min(
+
+            clock.getDelta(),
+
+            0.05
+
+        );
+
+    const dt=running
+
+        ? frameDt
+
+        : 0;
+
+    time+=dt;
+
+    if(magneticDirty) {
+
+        rebuildField();
+
+    }
+
+    buildMicrocoil();
+
+    if(automatic && running) {
+
+        changePosition(
+
+            position+
+
+            motionDirection*
+
+            val("speed")*dt
+
+        );
+
+        if(position>=25) {
+
+            motionDirection=-1;
+
+        }
+
+        if(position<=-20) {
+
+            motionDirection=1;
+
+        }
+
+    }
+
+    const mechanics=
+
+        calculateMechanics();
+
+    const flow=
+
+        calculateFlow();
+
+    updateParticles(flow,dt);
+
+    accumulator+=frameDt;
+
+    if(accumulator>=1/30) {
+
+        const visual=
+
+            updateCatheter(
+
+                mechanics,
+
+                running ? accumulator : 0
+
+            );
+
+        updateFieldArrows();
+
+        updateMetrics(
+
+            mechanics,
+
+            flow,
+
+            visual
+
+        );
+
+        updateControlLabels();
+
+        drawPulseGraph(flow);
+
+        accumulator=0;
+
+    }
+
+    $("status").textContent=
+
+        !running
+
+            ? "Simulación pausada"
+
+            : pumpOn
+
+                ? "Bomba pulsátil activa"
+
+                : "Bomba detenida";
+
+    orbit.update();
+
+    renderer.render(scene,camera);
+
+}
+
+
+// ======================================================
+// 28. AJUSTE RESPONSIVO
+// ======================================================
+
+function resize() {
+
+    const width=
+
+        viewport.clientWidth;
+
+    const height=
+
+        viewport.clientHeight;
+
+    camera.aspect=width/height;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+
+        width,
+
+        height
+
+    );
+
+}
+
+new ResizeObserver(resize)
+
+    .observe(viewport);
+
+resize();
+
+rebuildField();
+
+renderer.setAnimationLoop(animate);
+
+</script>
+
+</body>
+</html>
