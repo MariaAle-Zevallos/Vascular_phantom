@@ -240,7 +240,7 @@ flowchart TD
 | Corriente nominal máxima | I | 3 A |
 | Núcleo del modelo | — | Aire |
 
-### 4.2. Solenoide experimental
+### 4.2. Helmholtz experimental
 
 | Parámetro | Valor |
 |---|---|
