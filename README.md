@@ -35,7 +35,6 @@
 ![Three.js](https://img.shields.io/badge/Three.js-3D_Visualization-333333)
 ![WebGL](https://img.shields.io/badge/WebGL-3D_Rendering-990000)
 
-*Electromagnetismo clásico · Acoplamiento magnetomecánico · Física computacional · Visualización científica 3D*
 
 </div>
 
