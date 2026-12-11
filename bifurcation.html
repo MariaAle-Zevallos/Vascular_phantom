@@ -1,0 +1,525 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Vascular Bifurcation | UNMSM</title>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+}
+</script>
+
+<style>
+
+:root {
+    color-scheme: dark;
+    --background: #07111d;
+    --panel: #101e2d;
+    --border: #294354;
+    --accent: #72d8c2;
+    --text: #e5edf4;
+    --muted: #94a9bb;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--background);
+    color: var(--text);
+}
+
+header {
+    padding: 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+header small {
+    color: var(--accent);
+    letter-spacing: 2px;
+}
+
+h1 {
+    font-size: 27px;
+    margin: 12px 0;
+}
+
+h2 {
+    font-size: 16px;
+    color: var(--accent);
+}
+
+p {
+    line-height: 1.6;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 310px minmax(0,1fr);
+}
+
+aside {
+    background: var(--panel);
+    padding: 16px;
+    border-right: 1px solid var(--border);
+    max-height: 850px;
+    overflow-y: auto;
+}
+
+main {
+    min-width: 0;
+}
+
+details {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 13px;
+    margin-bottom: 14px;
+}
+
+summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 14px;
+}
+
+button,
+select {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #1b3445;
+    color: var(--text);
+}
+
+button {
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #2a5961;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.control {
+    margin: 14px 0;
+}
+
+.control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+output {
+    color: var(--accent);
+}
+
+#viewport {
+    width: 100%;
+    height: 580px;
+    position: relative;
+    overflow: hidden;
+}
+
+.overlay {
+    position: absolute;
+    left: 15px;
+    top: 15px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #07111ddd;
+    font-size: 12px;
+    line-height: 1.8;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 10px;
+    padding: 14px;
+}
+
+.metric {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px;
+}
+
+.metric small {
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.metric strong {
+    display: block;
+    margin-top: 12px;
+    color: var(--accent);
+    font-size: 22px;
+}
+
+.note {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 10px;
+}
+
+#warning {
+    color: #efbb86;
+}
+
+.graph {
+    margin: 14px;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+#pulseGraph {
+    width: 100%;
+    height: 160px;
+}
+
+footer {
+    padding: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+a {
+    color: var(--accent);
+}
+
+@media(max-width:900px) {
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    aside {
+        max-height: none;
+    }
+
+    .metrics {
+        grid-template-columns: repeat(2,1fr);
+    }
+
+    #viewport {
+        height: 460px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <small>UNMSM · FACULTAD DE CIENCIAS FÍSICAS</small>
+
+    <h1>Magnetic Vascular Phantom</h1>
+
+    <p class="subtitle">
+        Laboratorio virtual de actuación magnetomecánica
+        en geometrías vasculares rectas y bifurcadas.
+    </p>
+
+    <p class="subtitle">
+        María Alessandra Zevallos Rocano<br>
+        Electricidad y Magnetismo · Proyecto final 2026
+    </p>
+
+    <a href="./index.html">
+        Volver al simulador principal
+    </a>
+
+</header>
+
+<div class="layout">
+
+<aside>
+
+    <details open>
+
+        <summary>01 · Geometría vascular</summary>
+
+        <div id="bifurcationControls"></div>
+
+    </details>
+
+    <details open>
+
+        <summary>02 · Campo electromagnético</summary>
+
+        <label>Configuración de bobinas</label>
+
+        <select id="preset">
+
+            <option value="pair30">30 + 30 espiras</option>
+
+            <option value="mixed" selected>
+                30 + 50 espiras
+            </option>
+
+            <option value="pair50">50 + 50 espiras</option>
+
+            <option value="pair2000">
+                2000 + 2000 espiras
+            </option>
+
+        </select>
+
+        <div id="magneticControls"></div>
+
+        <button id="toggleField">
+            Desactivar campo magnético
+        </button>
+
+    </details>
+
+    <details open>
+
+        <summary>03 · Propiedades del catéter</summary>
+
+        <div id="mechanicalControls"></div>
+
+        <button id="reversePolarity">
+            Invertir polaridad magnética
+        </button>
+
+        <label>Amplificación visual</label>
+
+        <select id="visualScale">
+
+            <option value="1">Escala física real</option>
+
+            <option value="100">Ampliación ×100</option>
+
+            <option value="1000" selected>
+                Ampliación ×1000
+            </option>
+
+        </select>
+
+    </details>
+
+    <details open>
+
+        <summary>04 · Bombeo y flujo vascular</summary>
+
+        <select id="fluid">
+
+            <option value="blood">
+                Modelo simplificado de sangre
+            </option>
+
+            <option value="water">Agua</option>
+
+        </select>
+
+        <div id="fluidControls"></div>
+
+        <button id="togglePump">Apagar bomba</button>
+
+    </details>
+
+    <details open>
+
+        <summary>05 · Movimiento del catéter</summary>
+
+        <div id="motionControls"></div>
+
+        <button id="automatic">
+            Iniciar recorrido automático
+        </button>
+
+        <button id="advance">Avanzar 1 cm</button>
+
+        <button id="retreat">Retroceder 1 cm</button>
+
+        <button id="junction">
+            Llevar catéter a la bifurcación
+        </button>
+
+    </details>
+
+    <details open>
+
+        <summary>06 · Cámara y resultados</summary>
+
+        <button id="overview">Vista general</button>
+
+        <button id="topView">Vista superior</button>
+
+        <button id="focus">Acercar minibobina</button>
+
+        <button id="pause">Pausar simulación</button>
+
+        <button id="exportCSV">Exportar resultados CSV</button>
+
+        <button id="reset">Restablecer simulación</button>
+
+    </details>
+
+</aside>
+
+<main>
+
+    <div id="viewport">
+
+        <div class="overlay">
+
+            <b>VASCULAR PHANTOM · 3D</b><br>
+
+            🟠 Bobinas externas<br>
+            🔴 Fluido vascular<br>
+            ⚪ Catéter<br>
+            🟢 Campo magnético local<br>
+            🟡 Momento dipolar<br>
+            🟣 Torque magnético<br><br>
+
+            <span id="geometryStatus">
+                Geometría recta
+            </span>
+
+        </div>
+
+    </div>
+
+    <div class="metrics">
+
+        <div class="metric">
+            <small>CAMPO MAGNÉTICO LOCAL</small>
+            <strong id="B">0 mT</strong>
+        </div>
+
+        <div class="metric">
+            <small>MOMENTO DIPOLAR</small>
+            <strong id="moment">0 µA·m²</strong>
+        </div>
+
+        <div class="metric">
+            <small>TORQUE DE FLEXIÓN</small>
+            <strong id="torque">0 nN·m</strong>
+        </div>
+
+        <div class="metric">
+            <small>DEFLEXIÓN CALCULADA</small>
+            <strong id="delta">0 µm</strong>
+        </div>
+
+        <div class="metric">
+            <small>ÁNGULO ENTRE m Y B</small>
+            <strong id="magneticAngle">—</strong>
+        </div>
+
+        <div class="metric">
+            <small>ÁNGULO DE FLEXIÓN</small>
+            <strong id="bendingAngle">0°</strong>
+        </div>
+
+        <div class="metric">
+            <small>CAUDAL PRINCIPAL</small>
+            <strong id="flow">0 L/min</strong>
+        </div>
+
+        <div class="metric">
+            <small>CAUDAL POR RAMA</small>
+            <strong id="branchFlow">—</strong>
+        </div>
+
+        <div class="metric">
+            <small>VELOCIDAD MEDIA PRINCIPAL</small>
+            <strong id="velocity">0 cm/s</strong>
+        </div>
+
+        <div class="metric">
+            <small>NÚMERO DE REYNOLDS</small>
+            <strong id="reynolds">0</strong>
+        </div>
+
+        <div class="metric">
+            <small>POSICIÓN LONGITUDINAL</small>
+            <strong id="position">0 cm</strong>
+        </div>
+
+        <div class="metric">
+            <small>RAMA SELECCIONADA</small>
+            <strong id="branch">—</strong>
+        </div>
+
+    </div>
+
+    <div class="graph">
+
+        <h2>Onda de bombeo pulsátil</h2>
+
+        <canvas id="pulseGraph"></canvas>
+
+    </div>
+
+    <p id="warning" class="note"></p>
+
+    <p class="note">
+
+        Modelo académico de magnetostática y elasticidad lineal.
+        El recorrido longitudinal es impuesto.
+        La selección de rama mediante torque es idealizada.
+        No se resuelve contacto con paredes vasculares,
+        dinámica de fluidos computacional ni navegación autónoma.
+
+    </p>
+
+</main>
+
+</div>
+
+<footer>
+
+    María Alessandra Zevallos Rocano<br>
+
+    Escuela Profesional de Física<br>
+
+    Universidad Nacional Mayor de San Marcos
+
+</footer>
+
+<script type="module" src="./js/bifurcation-main.js"></script>
+
+</body>
+</html>
