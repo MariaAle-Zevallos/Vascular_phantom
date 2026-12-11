@@ -9,7 +9,6 @@
 <title>Magnetic Vascular Phantom | UNMSM</title>
 
 <style>
-
 :root {
     color-scheme: dark;
     --bg: #07111d;
@@ -153,6 +152,7 @@ button:hover {
     font-size: 11px;
     line-height: 1.8;
     pointer-events: none;
+    z-index: 2;
 }
 
 .metrics {
@@ -179,6 +179,7 @@ button:hover {
     margin-top: 10px;
     color: var(--cyan);
     font-size: 21px;
+    overflow-wrap: anywhere;
 }
 
 .graph {
@@ -217,8 +218,22 @@ footer {
     color: var(--muted);
 }
 
-@media(max-width: 850px) {
+[hidden] {
+    display: none !important;
+}
 
+#bifurcationToggle {
+    background: #174d48;
+    border-color: #63d8e5;
+    font-weight: bold;
+    padding: 12px;
+}
+
+#branchInfo {
+    padding: 4px 0;
+}
+
+@media(max-width: 850px) {
     .layout {
         grid-template-columns: 1fr;
     }
@@ -235,7 +250,6 @@ footer {
         grid-template-columns: repeat(2,1fr);
     }
 }
-
 </style>
 
 <script type="importmap">
@@ -253,7 +267,9 @@ footer {
 
 <header>
 
-    <small>UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS</small>
+    <small>
+        UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS
+    </small>
 
     <h1>Magnetic Vascular Phantom</h1>
 
@@ -278,11 +294,21 @@ footer {
         <label>Configuración de referencia</label>
 
         <select id="preset">
+
             <option value="custom">Personalizada</option>
+
             <option value="30">30 + 30 espiras</option>
+
             <option value="50">50 + 50 espiras</option>
-            <option value="mixed" selected>30 + 50 espiras</option>
-            <option value="2000">2000 + 2000 espiras</option>
+
+            <option value="mixed" selected>
+                30 + 50 espiras
+            </option>
+
+            <option value="2000">
+                2000 + 2000 espiras
+            </option>
+
         </select>
 
         <div id="magneticControls"></div>
@@ -310,9 +336,15 @@ footer {
         <label>Escala de deformación visual</label>
 
         <select id="visualScale">
+
             <option value="1">Escala física real</option>
+
             <option value="100">Ampliación ×100</option>
-            <option value="1000" selected>Ampliación ×1000</option>
+
+            <option value="1000" selected>
+                Ampliación ×1000
+            </option>
+
         </select>
 
         <button id="reverse">
@@ -333,8 +365,11 @@ footer {
         <label>Fluido de trabajo</label>
 
         <select id="fluid">
+
             <option value="blood">Modelo de sangre</option>
+
             <option value="water">Agua</option>
+
         </select>
 
         <div id="fluidControls"></div>
@@ -347,7 +382,60 @@ footer {
 
     <details open>
 
-        <summary>04 · Movimiento del catéter</summary>
+        <summary>04 · Movimiento y geometría vascular</summary>
+
+        <button id="bifurcationToggle" aria-pressed="false">
+            Agregar bifurcación
+        </button>
+
+        <div id="branchControls" hidden>
+
+            <div class="control">
+
+                <label for="branchAngle">
+                    Ángulo asintótico por rama
+                    <output id="branchAngleOut">30°</output>
+                </label>
+
+                <input
+                    id="branchAngle"
+                    type="range"
+                    min="15"
+                    max="45"
+                    step="5"
+                    value="30"
+                >
+
+            </div>
+
+            <label for="branchChoice">
+                Trayectoria de referencia
+            </label>
+
+            <select id="branchChoice">
+
+                <option value="1">Rama +Z</option>
+
+                <option value="-1">Rama −Z</option>
+
+            </select>
+
+            <button id="branchByTorque">
+                Elegir rama según torque en la unión
+            </button>
+
+            <button id="goJunction">
+                Ir a la unión (x = 0)
+            </button>
+
+            <p id="branchInfo" class="note" aria-live="polite"></p>
+
+            <p class="note">
+                Selección idealizada. El avance es impuesto;
+                no se calcula contacto con paredes.
+            </p>
+
+        </div>
 
         <div id="motionControls"></div>
 
@@ -356,8 +444,11 @@ footer {
         </button>
 
         <div class="buttons">
+
             <button id="back">← Retroceder</button>
+
             <button id="forward">Avanzar →</button>
+
         </div>
 
     </details>
@@ -379,11 +470,17 @@ footer {
 
         <br><br>
 
-        <button id="pause">Pausar simulación</button>
+        <button id="pause">
+            Pausar simulación
+        </button>
 
-        <button id="reset">Restablecer parámetros</button>
+        <button id="reset">
+            Restablecer parámetros
+        </button>
 
-        <button id="export">Exportar datos CSV</button>
+        <button id="export">
+            Exportar datos CSV
+        </button>
 
     </details>
 
@@ -400,10 +497,16 @@ footer {
             🟠 Bobinados de cobre<br>
             🔴 Fluido y trazadores<br>
             ⚪ Catéter flexible<br>
-            🟢 Campo magnético externo<br><br>
+            🟢 Campo magnético externo<br>
+            🟡 Momento dipolar de referencia<br>
+            🟣 Torque magnético local<br><br>
 
             Arrastrar: rotar cámara<br>
-            Rueda: acercar / alejar<br>
+            Rueda: acercar / alejar<br><br>
+
+            <span id="geometryStatus">
+                Conducto recto
+            </span><br>
 
             <span id="status"></span>
 
@@ -449,25 +552,60 @@ footer {
         </div>
 
         <div class="metric">
-            <small>POSICIÓN DE LA MICROBOBINA</small>
-            <strong id="distance">0 cm</strong>
+            <small>POSICIÓN DESDE LA ENTRADA</small>
+            <strong id="distance">30 cm</strong>
+        </div>
+
+    </div>
+
+    <div class="metrics" id="branchMetrics" hidden>
+
+        <div class="metric">
+            <small>ÁNGULO ENTRE m Y B</small>
+            <strong id="magneticAngle">—</strong>
+        </div>
+
+        <div class="metric">
+            <small>TORQUE RECTO EN EL MISMO X</small>
+            <strong id="straightTorque">—</strong>
+        </div>
+
+        <div class="metric">
+            <small>DIFERENCIA DE |TORQUE DE FLEXIÓN|</small>
+            <strong id="torqueChange">—</strong>
+        </div>
+
+        <div class="metric">
+            <small>CAUDAL POR RAMA (IDEAL)</small>
+            <strong id="branchFlow">—</strong>
         </div>
 
     </div>
 
     <div class="graph">
-        <h3>Onda de bombeo pulsátil — Caudal vs. tiempo</h3>
+
+        <h3>
+            Onda de bombeo pulsátil — Caudal vs. tiempo
+        </h3>
+
         <canvas id="pulseGraph"></canvas>
+
     </div>
 
     <p id="warning" class="note"></p>
 
     <p class="note">
+
         Modelo académico magnetostático y elástico.
         El avance longitudinal es impuesto.
         El flujo pulsátil utiliza una aproximación sinusoidal.
         La deformación visual puede estar ampliada.
         No se resuelve CFD ni interacción fluido-estructura completa.
+        El diámetro interior de referencia es 2 cm
+        (no medido en el prototipo).
+        La bifurcación es virtual; la selección de rama
+        no representa navegación autónoma.
+
     </p>
 
 </main>
@@ -475,8 +613,10 @@ footer {
 </div>
 
 <footer>
+
     María Alessandra Zevallos Rocano ·
     Facultad de Ciencias Físicas · UNMSM · 2026
+
 </footer>
 
 <script type="module">
@@ -519,24 +659,21 @@ const V = (x,y,z) =>
     new THREE.Vector3(x,y,z);
 
 let time = 0;
-
 let position = 0;
-
 let visualDelta = 0;
-
 let flowPhase = 0;
-
 let motionDirection = 1;
-
 let running = true;
-
 let automatic = false;
-
 let pumpOn = true;
-
 let lastResults = {};
-
 let magneticDirty = true;
+
+let bifurcationEnabled = false;
+let branchSign = 1;
+let branchAngle = 30;
+let branchMessage = "";
+let geometryWarning = "";
 
 
 // ======================================================
@@ -595,6 +732,7 @@ const controlDefinitions = {
 
 };
 
+
 function createControls() {
 
     for (const [group, definitions] of
@@ -602,9 +740,12 @@ function createControls() {
 
         definitions.forEach(def => {
 
-            const [id,label,min,max,step,initial,unit] = def;
+            const [
+                id,label,min,max,step,initial,unit
+            ] = def;
 
-            const container = document.createElement("div");
+            const container =
+                document.createElement("div");
 
             container.className = "control";
 
@@ -615,6 +756,7 @@ function createControls() {
                         ${initial} ${unit}
                     </output>
                 </label>
+
                 <input
                     id="${id}"
                     type="range"
@@ -635,6 +777,7 @@ function createControls() {
 
 createControls();
 
+
 function updateControlLabels() {
 
     for (const definitions of
@@ -643,7 +786,6 @@ function updateControlLabels() {
         definitions.forEach(def => {
 
             const id = def[0];
-
             const unit = def[6];
 
             $(id+"Out").textContent =
@@ -658,7 +800,6 @@ function updateControlLabels() {
 
 // ======================================================
 // 3. ESCENA TRIDIMENSIONAL
-// Unidades geométricas: centímetros.
 // ======================================================
 
 const viewport = $("viewport");
@@ -674,9 +815,7 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(90,70,100);
 
 const renderer = new THREE.WebGLRenderer({
-
     antialias: true
-
 });
 
 renderer.setPixelRatio(
@@ -725,9 +864,7 @@ fillLight.position.set(-40,30,-40);
 scene.add(fillLight);
 
 const grid = new THREE.GridHelper(
-    160,32,
-    0x34576d,
-    0x1a3044
+    160,32,0x34576d,0x1a3044
 );
 
 scene.add(grid);
@@ -738,87 +875,51 @@ scene.add(grid);
 // ======================================================
 
 const copper = new THREE.MeshStandardMaterial({
-
     color: 0xc48340,
-
     metalness: 0.75,
-
     roughness: 0.3
-
 });
 
 const microCopper = new THREE.MeshStandardMaterial({
-
     color: 0xffa945,
-
     metalness: 0.65,
-
     roughness: 0.22,
-
     emissive: 0x6f3100,
-
     emissiveIntensity: 0.3
-
 });
 
 const tubeMaterial = new THREE.MeshPhysicalMaterial({
-
     color: 0x9dd9ee,
-
     transparent: true,
-
     opacity: 0.16,
-
     depthWrite: false,
-
     side: THREE.DoubleSide,
-
     roughness: 0.2
-
 });
 
 const fluidMaterial = new THREE.MeshBasicMaterial({
-
     color: 0xa91e36,
-
     transparent: true,
-
     opacity: 0.14,
-
     depthWrite: false
-
 });
 
-const catheterMaterial =
-    new THREE.MeshStandardMaterial({
+const catheterMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe7f0fa,
+    roughness: 0.45
+});
 
-        color: 0xe7f0fa,
+const tracerMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe3475b,
+    roughness: 0.4
+});
 
-        roughness: 0.45
-
-    });
-
-const tracerMaterial =
-    new THREE.MeshStandardMaterial({
-
-        color: 0xe3475b,
-
-        roughness: 0.4
-
-    });
-
-const tankMaterial =
-    new THREE.MeshPhysicalMaterial({
-
-        color: 0xbde4f6,
-
-        opacity: 0.18,
-
-        transparent: true,
-
-        depthWrite: false
-
-    });
+const tankMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xbde4f6,
+    opacity: 0.18,
+    transparent: true,
+    depthWrite: false
+});
 
 
 // ======================================================
@@ -828,11 +929,8 @@ const tankMaterial =
 function box(w,h,d,p,material) {
 
     const mesh = new THREE.Mesh(
-
         new THREE.BoxGeometry(w,h,d),
-
         material
-
     );
 
     mesh.position.copy(p);
@@ -843,22 +941,17 @@ function box(w,h,d,p,material) {
 
 }
 
+
 function tube(curve,radius,material,segments=100) {
 
     const mesh = new THREE.Mesh(
 
         new THREE.TubeGeometry(
-
             curve,
-
             segments,
-
             radius,
-
             16,
-
             false
-
         ),
 
         material
@@ -871,26 +964,23 @@ function tube(curve,radius,material,segments=100) {
 
 }
 
+
 function makeLabel(text,position,width=20) {
 
     const canvas = document.createElement("canvas");
 
     canvas.width = 1024;
-
     canvas.height = 128;
 
     const ctx = canvas.getContext("2d");
 
     ctx.fillStyle = "#102337";
-
     ctx.fillRect(0,0,1024,128);
 
     ctx.fillStyle = "#e0f4ff";
 
     ctx.font = "bold 44px Arial";
-
     ctx.textAlign = "center";
-
     ctx.textBaseline = "middle";
 
     ctx.fillText(text,512,64);
@@ -917,6 +1007,7 @@ function makeLabel(text,position,width=20) {
 
 }
 
+
 function clearGroup(group) {
 
     const geometries = new Set();
@@ -924,9 +1015,7 @@ function clearGroup(group) {
     group.traverse(object => {
 
         if(object.geometry) {
-
             geometries.add(object.geometry);
-
         }
 
     });
@@ -949,11 +1038,8 @@ box(
     V(0,-0.5,0),
 
     new THREE.MeshStandardMaterial({
-
         color: 0x24384a,
-
         roughness: 0.8
-
     })
 
 );
@@ -964,33 +1050,21 @@ box(
 // ======================================================
 
 box(
-
     22,9,15,
-
     V(-42,4.5,-14),
-
     tankMaterial
-
 );
 
 const reservoirFluid = box(
-
     21,5,14,
-
     V(-42,2.8,-14),
-
     fluidMaterial
-
 );
 
 makeLabel(
-
     "RESERVORIO",
-
     V(-42,12,-14),
-
     20
-
 );
 
 
@@ -998,16 +1072,11 @@ makeLabel(
 // 8. BOMBA DE RECIRCULACIÓN
 // ======================================================
 
-const pumpMaterial =
-    new THREE.MeshStandardMaterial({
-
-        color: 0x49677c,
-
-        metalness: 0.6,
-
-        roughness: 0.35
-
-    });
+const pumpMaterial = new THREE.MeshStandardMaterial({
+    color: 0x49677c,
+    metalness: 0.6,
+    roughness: 0.35
+});
 
 const pump = new THREE.Mesh(
 
@@ -1030,13 +1099,9 @@ pump.position.set(
 scene.add(pump);
 
 makeLabel(
-
     "BOMBA · 12 V",
-
     V(-36,AXIS_HEIGHT+6,0),
-
     18
-
 );
 
 
@@ -1064,37 +1129,39 @@ const suction = new THREE.CatmullRomCurve3([
 
 ]);
 
-const pumpConnection =
-    new THREE.LineCurve3(
+const pumpConnection = new THREE.LineCurve3(
 
-        V(-39,AXIS_HEIGHT,0),
+    V(-39,AXIS_HEIGHT,0),
 
-        V(-30,AXIS_HEIGHT,0)
+    V(-30,AXIS_HEIGHT,0)
 
-    );
+);
 
-const returnPath =
-    new THREE.CatmullRomCurve3([
+const returnPath = new THREE.CatmullRomCurve3([
 
-        V(30,AXIS_HEIGHT,0),
+    V(30,AXIS_HEIGHT,0),
 
-        V(40,AXIS_HEIGHT,0),
+    V(40,AXIS_HEIGHT,0),
 
-        V(44,8,-8),
+    V(44,8,-8),
 
-        V(40,4,-22),
+    V(40,4,-22),
 
-        V(-28,4,-22),
+    V(-28,4,-22),
 
-        V(-42,4,-14)
+    V(-42,4,-14)
 
-    ]);
+]);
 
-tube(straight,1.10,tubeMaterial);
+const straightWall = tube(
+    straight,1.10,tubeMaterial
+);
 
 tube(suction,1.10,tubeMaterial);
 
-tube(returnPath,1.10,tubeMaterial);
+const returnWall = tube(
+    returnPath,1.10,tubeMaterial
+);
 
 tube(
 
@@ -1112,13 +1179,17 @@ tube(
 
 );
 
-tube(straight,0.97,fluidMaterial);
+const straightFluid = tube(
+    straight,0.97,fluidMaterial
+);
 
 tube(suction,0.97,fluidMaterial);
 
-tube(returnPath,0.97,fluidMaterial);
+const returnFluid = tube(
+    returnPath,0.97,fluidMaterial
+);
 
-makeLabel(
+const straightLabel = makeLabel(
 
     "PHANTOM RECTO · 60 cm · Ø 2 cm",
 
@@ -1142,15 +1213,382 @@ const totalLength = flowPath.getLength();
 
 
 // ======================================================
-// 10. PARTÍCULAS DEL FLUIDO
+// 10. BIFURCACIÓN VASCULAR INTERACTIVA
+// ======================================================
+//
+// Geometría simétrica en el plano XZ.
+// Coordenadas de la escena expresadas en centímetros.
+//
+// z(x) = s tan(theta) [x-a(1-exp(-x/a))]
+//
+// La trayectoria de referencia es impuesta.
+// No constituye un modelo de navegación autónoma.
+// ======================================================
+
+const branchMeshes = [];
+
+let branchLoops = [];
+
+const BRANCH_SMOOTH = 10;
+
+
+function routeZ(x, sign = branchSign) {
+
+    if (x <= 0) return 0;
+
+    return sign *
+        Math.tan(branchAngle*Math.PI/180) *
+        (
+            x -
+            BRANCH_SMOOTH *
+            (-Math.expm1(-x/BRANCH_SMOOTH))
+        );
+
+}
+
+
+function routeSlope(x, sign = branchSign) {
+
+    if(x <= 0) return 0;
+
+    return sign *
+        Math.tan(branchAngle*Math.PI/180) *
+        (-Math.expm1(-x/BRANCH_SMOOTH));
+
+}
+
+
+function routePoint(x) {
+
+    return V(
+
+        x,
+
+        AXIS_HEIGHT,
+
+        bifurcationEnabled ? routeZ(x) : 0
+
+    );
+
+}
+
+
+function routeTangent(x) {
+
+    return V(
+
+        1,
+
+        0,
+
+        bifurcationEnabled ? routeSlope(x) : 0
+
+    ).normalize();
+
+}
+
+
+class DaughterCurve extends THREE.Curve {
+
+    constructor(sign) {
+
+        super();
+
+        this.sign = sign;
+
+    }
+
+    getPoint(t,target=new THREE.Vector3()) {
+
+        const x = 30*t;
+
+        return target.set(
+
+            x,
+
+            AXIS_HEIGHT,
+
+            routeZ(x,this.sign)
+
+        );
+
+    }
+
+}
+
+
+const branchLabel = makeLabel(
+
+    "BIFURCACIÓN SIMÉTRICA · MODELO IDEAL",
+
+    V(14,AXIS_HEIGHT+6,0),
+
+    32
+
+);
+
+branchLabel.visible = false;
+
+
+// Comprobación aproximada de interferencia geométrica
+// entre las ramas vasculares y los bobinados.
+
+function checkBranchClearance() {
+
+    geometryWarning = "";
+
+    if(!bifurcationEnabled) return;
+
+    const R = val("radius");
+
+    const L = val("length");
+
+    const center = (L+val("gap"))/2;
+
+    for(let x=0;x<=30;x+=0.25) {
+
+        const z = routeZ(x,1);
+
+        if(
+
+            Math.abs(x-R)<1.25 &&
+
+            Math.abs(z-center)<L/2+1.25
+
+        ) {
+
+            geometryWarning =
+                "Posible solapamiento geométrico " +
+                "conducto–bobinado: ajustar radio, " +
+                "separación o ángulo. ";
+
+            break;
+
+        }
+
+    }
+
+}
+
+
+function rebuildBranches() {
+
+    for(const mesh of branchMeshes) {
+
+        scene.remove(mesh);
+
+        mesh.geometry.dispose();
+
+    }
+
+    branchMeshes.length = 0;
+
+    branchLoops = [];
+
+    if(!bifurcationEnabled) {
+
+        geometryWarning = "";
+
+        return;
+
+    }
+
+    const trunk = new THREE.LineCurve3(
+
+        V(-30,AXIS_HEIGHT,0),
+
+        V(0,AXIS_HEIGHT,0)
+
+    );
+
+    const commonReturn = new THREE.CatmullRomCurve3([
+
+        V(40,AXIS_HEIGHT,0),
+
+        V(44,8,-8),
+
+        V(40,4,-22),
+
+        V(-28,4,-22),
+
+        V(-42,4,-14)
+
+    ]);
+
+
+    function addVessel(curve) {
+
+        branchMeshes.push(
+
+            tube(curve,1.10,tubeMaterial,100)
+
+        );
+
+        branchMeshes.push(
+
+            tube(curve,0.97,fluidMaterial,100)
+
+        );
+
+    }
+
+    addVessel(trunk);
+
+    addVessel(commonReturn);
+
+    for(const sign of [1,-1]) {
+
+        const daughter = new DaughterCurve(sign);
+
+        const outlet = new THREE.CatmullRomCurve3([
+
+            V(
+                30,
+                AXIS_HEIGHT,
+                routeZ(30,sign)
+            ),
+
+            V(
+                36,
+                AXIS_HEIGHT,
+                routeZ(30,sign)*0.65
+            ),
+
+            V(40,AXIS_HEIGHT,0)
+
+        ]);
+
+        addVessel(daughter);
+
+        addVessel(outlet);
+
+        const path = new THREE.CurvePath();
+
+        for(const part of [
+
+            suction,
+
+            pumpConnection,
+
+            trunk,
+
+            daughter,
+
+            outlet,
+
+            commonReturn
+
+        ]) {
+
+            path.add(part);
+
+        }
+
+        const splitStart =
+
+            suction.getLength() +
+
+            pumpConnection.getLength() +
+
+            trunk.getLength();
+
+        branchLoops.push({
+
+            path,
+
+            length: path.getLength(),
+
+            splitStart,
+
+            splitEnd:
+
+                splitStart +
+
+                daughter.getLength() +
+
+                outlet.getLength()
+
+        });
+
+    }
+
+    for(const p of particles) {
+
+        p.branchDistance = undefined;
+
+    }
+
+    checkBranchClearance();
+
+}
+
+
+function setBifurcation(enabled) {
+
+    bifurcationEnabled = enabled;
+
+    for(const mesh of [
+
+        straightWall,
+
+        straightFluid,
+
+        returnWall,
+
+        returnFluid,
+
+        straightLabel
+
+    ]) {
+
+        mesh.visible = !enabled;
+
+    }
+
+    branchLabel.visible = enabled;
+
+    $("branchControls").hidden = !enabled;
+
+    $("branchMetrics").hidden = !enabled;
+
+    $("bifurcationToggle").textContent = enabled
+
+        ? "Quitar bifurcación"
+
+        : "Agregar bifurcación";
+
+    $("bifurcationToggle").setAttribute(
+
+        "aria-pressed",
+
+        String(enabled)
+
+    );
+
+    $("geometryStatus").textContent = enabled
+
+        ? "Bifurcación en Y · modelo ideal"
+
+        : "Conducto recto";
+
+    visualDelta = 0;
+
+    branchMessage = "";
+
+    rebuildBranches();
+
+}
+
+
+// ======================================================
+// 11. PARTÍCULAS DEL FLUIDO
 // ======================================================
 
 const particles = [];
 
-const tracerGeometry =
-    new THREE.SphereGeometry(
-        0.13,8,8
-    );
+const tracerGeometry = new THREE.SphereGeometry(
+    0.13,8,8
+);
 
 for(let j=0;j<180;j++) {
 
@@ -1166,13 +1604,11 @@ for(let j=0;j<180;j++) {
 
     scene.add(particle);
 
-    const angle =
-        j * 2.399963229728653;
+    const angle = j*2.399963229728653;
 
     const radialOffset =
-        0.75 * Math.sqrt(
-            (j % 23) / 23
-        );
+
+        0.75*Math.sqrt((j%23)/23);
 
     particles.push({
 
@@ -1190,8 +1626,7 @@ for(let j=0;j<180;j++) {
 
 
 // ======================================================
-// 11. BOBINAS EXTERNAS
-// Eje magnético Z.
+// 12. BOBINAS ELECTROMAGNÉTICAS EXTERNAS
 // ======================================================
 
 const coilGroup = new THREE.Group();
@@ -1199,6 +1634,7 @@ const coilGroup = new THREE.Group();
 scene.add(coilGroup);
 
 let coilLabels = [];
+
 
 function buildCoils() {
 
@@ -1225,51 +1661,59 @@ function buildCoils() {
     const center = (gap+L)/2;
 
     const counts = [
+
         val("n1"),
+
         val("n2")
+
     ];
 
     const centers = [
+
         -center,
+
         center
+
     ];
 
     for(let k=0;k<2;k++) {
 
-        // Representación visual reducida del bobinado.
-        // La física utiliza el número de espiras configurado.
+        // Número reducido de anillos únicamente para
+        // la visualización. La física utiliza N completo.
 
         const visualTurns = Math.min(
 
             80,
 
-            Math.max(
-                1,
-                counts[k]
-            )
+            Math.max(1,counts[k])
 
         );
 
         const wireRadius = Math.min(
+
             0.12,
+
             Math.max(
+
                 0.035,
+
                 L/(2*visualTurns)
+
             )
+
         );
 
-        const ringGeometry =
-            new THREE.TorusGeometry(
+        const ringGeometry = new THREE.TorusGeometry(
 
-                R,
+            R,
 
-                wireRadius,
+            wireRadius,
 
-                8,
+            8,
 
-                64
+            64
 
-            );
+        );
 
         for(let j=0;j<visualTurns;j++) {
 
@@ -1288,6 +1732,7 @@ function buildCoils() {
                 AXIS_HEIGHT,
 
                 centers[k]-L/2+
+
                 L*(j+0.5)/visualTurns
 
             );
@@ -1303,9 +1748,13 @@ function buildCoils() {
                 `BOBINA ${k+1} · ${counts[k]} ESPIRAS`,
 
                 V(
+
                     0,
+
                     AXIS_HEIGHT+R+3,
+
                     centers[k]
+
                 ),
 
                 24
@@ -1320,57 +1769,60 @@ function buildCoils() {
 
 
 // ======================================================
-// 12. INTEGRACIÓN NUMÉRICA DE BIOT-SAVART
+// 13. LEY DE BIOT-SAVART
 // ======================================================
 //
-// Cada bobinado se representa mediante una distribución
-// uniforme de espiras circulares.
+// Campo magnético por unidad de corriente [T/A].
 //
-// Para N elevado se emplea cuadratura axial ponderada.
-//
-// El campo se calcula en el eje longitudinal del phantom.
+// Se utiliza cuadratura angular y axial ponderada.
+// Las coordenadas físicas se expresan en metros.
 // ======================================================
 
 function coilFieldAtX(
+
     x,
+
     R,
+
     L,
+
     center,
-    N
+
+    N,
+
+    zObservation=0
+
 ) {
 
-    const axialSamples =
-        Math.min(N,48);
+    const axialSamples = Math.min(N,48);
 
     const angularSamples = 72;
 
-    const dTheta =
-        2*Math.PI/angularSamples;
+    const dTheta = 2*Math.PI/angularSamples;
 
-    const weight =
-        N/axialSamples;
+    const weight = N/axialSamples;
 
-    let Bx=0;
+    let Bx = 0;
 
-    let By=0;
+    let By = 0;
 
-    let Bz=0;
+    let Bz = 0;
 
     for(let j=0;j<axialSamples;j++) {
 
-        const zCoil = center-L/2+
+        const zCoil =
+
+            center-L/2+
+
             L*(j+0.5)/axialSamples;
 
         for(let k=0;k<angularSamples;k++) {
 
-            const theta =
-                (k+0.5)*dTheta;
+            const theta = (k+0.5)*dTheta;
 
             const c = Math.cos(theta);
 
             const s = Math.sin(theta);
-
-            // Posición del elemento conductor.
 
             const xp = R*c;
 
@@ -1378,15 +1830,11 @@ function coilFieldAtX(
 
             const zp = zCoil;
 
-            // Vector fuente-observador.
-
             const rx = x-xp;
 
             const ry = -yp;
 
-            const rz = -zp;
-
-            // Elemento diferencial de longitud.
+            const rz = zObservation-zp;
 
             const dlx = -R*s*dTheta;
 
@@ -1395,32 +1843,32 @@ function coilFieldAtX(
             const dlz = 0;
 
             const r2 =
-                rx*rx+
-                ry*ry+
+
+                rx*rx +
+
+                ry*ry +
+
                 rz*rz;
 
-            const denominator =
-                Math.pow(r2,1.5);
-
-            // Producto vectorial dl × r.
+            const denominator = Math.pow(r2,1.5);
 
             Bx +=
+
                 (dly*rz-dlz*ry)/denominator;
 
             By +=
+
                 (dlz*rx-dlx*rz)/denominator;
 
             Bz +=
+
                 (dlx*ry-dly*rx)/denominator;
 
         }
 
     }
 
-    const factor =
-        MU0*weight/(4*Math.PI);
-
-    // Campo por unidad de corriente: T/A.
+    const factor = MU0*weight/(4*Math.PI);
 
     return [
 
@@ -1436,11 +1884,7 @@ function coilFieldAtX(
 
 
 // ======================================================
-// 13. TABLAS DE CAMPO MAGNÉTICO
-// ======================================================
-//
-// Se precalcula el campo por amperio.
-// Esto evita integrar Biot-Savart en cada fotograma.
+// 14. TABLAS DE CAMPO MAGNÉTICO
 // ======================================================
 
 const X_MIN = -30;
@@ -1452,6 +1896,7 @@ const DX = 0.5;
 let table1 = [];
 
 let table2 = [];
+
 
 function rebuildField() {
 
@@ -1468,9 +1913,13 @@ function rebuildField() {
     table2 = [];
 
     for(
+
         let x=X_MIN;
+
         x<=X_MAX+1e-8;
+
         x+=DX
+
     ) {
 
         table1.push(
@@ -1515,7 +1964,10 @@ function rebuildField() {
 
     magneticDirty = false;
 
+    checkBranchClearance();
+
 }
+
 
 function interpolateField(table,x) {
 
@@ -1532,8 +1984,11 @@ function interpolateField(table,x) {
     const index = Math.floor(u);
 
     const next = Math.min(
+
         index+1,
+
         table.length-1
+
     );
 
     const fraction = u-index;
@@ -1541,14 +1996,21 @@ function interpolateField(table,x) {
     return table[index].map(
 
         (b,k) =>
+
             b*(1-fraction)+
+
             table[next][k]*fraction
 
     );
 
 }
 
-function fieldAt(x) {
+
+// Campo local en el plano XZ.
+// Para las ramas se realiza una nueva integración
+// de Biot-Savart en la coordenada correspondiente.
+
+function fieldAt(x,z=0) {
 
     if(!$("fieldOn").checked) {
 
@@ -1556,11 +2018,96 @@ function fieldAt(x) {
 
     }
 
-    const b1 =
-        interpolateField(table1,x);
+    if(Math.abs(z)>1e-9) {
 
-    const b2 =
-        interpolateField(table2,x);
+        const R = val("radius")/100;
+
+        const L = val("length")/100;
+
+        const center = (L+val("gap")/100)/2;
+
+        const xp = x/100;
+
+        const zp = z/100;
+
+        const currents = [
+
+            val("i1"),
+
+            val("i2")
+
+        ];
+
+        const centers = [
+
+            -center,
+
+            center
+
+        ];
+
+        const counts = [
+
+            val("n1"),
+
+            val("n2")
+
+        ];
+
+        let B = V(0,0,0);
+
+        for(let k=0;k<2;k++) {
+
+            if(currents[k]===0) continue;
+
+            // Exclusión del entorno inmediato
+            // de los conductores idealizados.
+
+            if(
+
+                Math.abs(Math.abs(xp)-R)<0.001 &&
+
+                Math.abs(zp-centers[k])<L/2+0.001
+
+            ) {
+
+                return V(NaN,NaN,NaN);
+
+            }
+
+            const b = coilFieldAtX(
+
+                xp,
+
+                R,
+
+                L,
+
+                centers[k],
+
+                counts[k],
+
+                zp
+
+            );
+
+            B.addScaledVector(
+
+                V(...b),
+
+                currents[k]
+
+            );
+
+        }
+
+        return B;
+
+    }
+
+    const b1 = interpolateField(table1,x);
+
+    const b2 = interpolateField(table2,x);
 
     const i1 = val("i1");
 
@@ -1580,14 +2127,14 @@ function fieldAt(x) {
 
 
 // ======================================================
-// 14. VECTORES DEL CAMPO MAGNÉTICO
+// 15. VECTORES DEL CAMPO MAGNÉTICO
 // ======================================================
 
 const fieldArrows = [];
 
 for(let j=0;j<17;j++) {
 
-    const x=-24+3*j;
+    const x = -24+3*j;
 
     const arrow = new THREE.ArrowHelper(
 
@@ -1608,11 +2155,15 @@ for(let j=0;j<17;j++) {
     scene.add(arrow);
 
     fieldArrows.push({
+
         arrow,
+
         x
+
     });
 
 }
+
 
 function updateFieldArrows() {
 
@@ -1664,7 +2215,7 @@ function updateFieldArrows() {
 
 
 // ======================================================
-// 15. MICROBOBINA DISTAL
+// 16. MICROBOBINA DISTAL
 // ======================================================
 
 const microcoil = new THREE.Group();
@@ -1673,34 +2224,33 @@ scene.add(microcoil);
 
 let previousMicroTurns = -1;
 
+
 function buildMicrocoil() {
 
     const turns = val("nc");
 
     if(turns===previousMicroTurns) return;
 
-    previousMicroTurns=turns;
+    previousMicroTurns = turns;
 
     clearGroup(microcoil);
 
-    const visualTurns =
-        Math.min(turns,60);
+    const visualTurns = Math.min(turns,60);
 
-    // Ampliación geométrica del radio para distinguir
-    // la microbobina en la escena general.
+    // Radio ampliado únicamente para visualizar
+    // la microbobina en la escena.
 
-    const ringGeometry =
-        new THREE.TorusGeometry(
+    const ringGeometry = new THREE.TorusGeometry(
 
-            0.12,
+        0.12,
 
-            0.012,
+        0.012,
 
-            8,
+        8,
 
-            32
+        32
 
-        );
+    );
 
     for(let j=0;j<visualTurns;j++) {
 
@@ -1712,11 +2262,12 @@ function buildMicrocoil() {
 
         );
 
-        ring.rotation.y =
-            Math.PI/2;
+        ring.rotation.y = Math.PI/2;
 
         ring.position.x =
+
             -0.3+
+
             0.6*(j+0.5)/visualTurns;
 
         microcoil.add(ring);
@@ -1724,6 +2275,7 @@ function buildMicrocoil() {
     }
 
 }
+
 
 const microLabel = makeLabel(
 
@@ -1735,36 +2287,99 @@ const microLabel = makeLabel(
 
 );
 
-const momentArrow =
-    new THREE.ArrowHelper(
 
-        V(1,0,0),
+const momentArrow = new THREE.ArrowHelper(
 
-        V(0,AXIS_HEIGHT,0),
+    V(1,0,0),
 
-        1.4,
+    V(0,AXIS_HEIGHT,0),
 
-        0xffb756,
+    1.4,
 
-        0.3,
+    0xffb756,
 
-        0.2
+    0.3,
 
-    );
+    0.2
 
-scene.add(momentArrow);
+);
+
+
+const localFieldArrow = new THREE.ArrowHelper(
+
+    V(0,0,1),
+
+    V(0,AXIS_HEIGHT,0),
+
+    2,
+
+    0x36d8ad,
+
+    0.4,
+
+    0.25
+
+);
+
+
+const torqueArrow = new THREE.ArrowHelper(
+
+    V(0,-1,0),
+
+    V(0,AXIS_HEIGHT,0),
+
+    2,
+
+    0xd982ff,
+
+    0.4,
+
+    0.25
+
+);
+
+scene.add(
+
+    momentArrow,
+
+    localFieldArrow,
+
+    torqueArrow
+
+);
 
 
 // ======================================================
-// 16. MODELO MAGNETOMECÁNICO
+// 17. MODELO MAGNETOMECÁNICO
+// ======================================================
+//
+// m = N I A
+//
+// torque = m × B
+//
+// delta = torque L² / (2 E Ig)
+//
+// phi = torque L / (E Ig)
+//
+// La orientación de referencia de m sigue la
+// tangente local del conducto vascular.
 // ======================================================
 
 function calculateMechanics() {
 
-    const B = fieldAt(position);
+    const centerline = routePoint(position);
 
-    let centralCurrent =
-        val("ic")/1000;
+    const tangent = routeTangent(position);
+
+    const B = fieldAt(
+
+        centerline.x,
+
+        centerline.z
+
+    );
+
+    let centralCurrent = val("ic")/1000;
 
     if($("autoPolarity").checked) {
 
@@ -1772,51 +2387,58 @@ function calculateMechanics() {
 
             Math.floor(time/3)%2===0
 
-                ? 1 : -1;
+                ? 1
+
+                : -1;
 
     }
 
     const Nc = val("nc");
 
-    const m = Nc*
-        centralCurrent*
-        Math.PI*
+    const m =
+
+        Nc *
+
+        centralCurrent *
+
+        Math.PI *
+
         MICRO_RADIUS**2;
 
-    // Momento inicialmente orientado sobre el eje X.
+    const moment = tangent.clone().multiplyScalar(m);
 
-    const moment =
-        V(m,0,0);
+    const torque = moment.clone().cross(B);
 
-    // Torque magnético vectorial.
+    // Un torque negativo sobre Y produce
+    // una flexión positiva en la dirección local Z.
 
-    const torque =
+    const bendingTorque = -torque.y;
 
-        moment.clone().cross(B);
+    const E = val("young")*1e6;
 
-    // Convenio:
-    // torque negativo sobre Y produce flexión positiva Z.
-
-    const bendingTorque =
-        -torque.y;
-
-    const E =
-        val("young")*1e6;
-
-    const Lf =
-        val("free")/100;
+    const Lf = val("free")/100;
 
     const delta =
+
         bendingTorque*Lf**2/
+
         (2*E*IG);
 
     const phi =
+
         bendingTorque*Lf/
+
         (E*IG);
 
     return {
 
         B,
+
+        tangent,
+
+        centerline,
+
+        valid: [B.x,B.y,B.z].every(Number.isFinite),
 
         m,
 
@@ -1842,7 +2464,7 @@ function calculateMechanics() {
 
 
 // ======================================================
-// 17. DEFORMACIÓN TRIDIMENSIONAL
+// 18. DEFORMACIÓN TRIDIMENSIONAL DEL CATÉTER
 // ======================================================
 
 class CatheterCurve extends THREE.Curve {
@@ -1851,20 +2473,19 @@ class CatheterCurve extends THREE.Curve {
 
         super();
 
-        this.x=x;
+        this.x = x;
 
-        this.freeLength=freeLength;
+        this.freeLength = freeLength;
 
-        this.deflection=deflection;
+        this.deflection = deflection;
 
     }
 
     getPoint(t,target=new THREE.Vector3()) {
 
-        const x=-30+t*(this.x+30);
+        const x = -30+t*(this.x+30);
 
-        const root =
-            this.x-this.freeLength;
+        const root = this.x-this.freeLength;
 
         const s = clamp(
 
@@ -1876,13 +2497,17 @@ class CatheterCurve extends THREE.Curve {
 
         );
 
+        const p = routePoint(x);
+
+        const tangent = routeTangent(x);
+
         return target.set(
 
-            x,
+            p.x-tangent.z*this.deflection*s*s,
 
             AXIS_HEIGHT,
 
-            this.deflection*s*s
+            p.z+tangent.x*this.deflection*s*s
 
         );
 
@@ -1890,17 +2515,22 @@ class CatheterCurve extends THREE.Curve {
 
 }
 
+
 let catheterMesh = null;
+
 
 function updateCatheter(physics,dt) {
 
     const requestedVisual =
-        physics.delta*
-        100*
+
+        (physics.valid ? physics.delta : 0) *
+
+        100 *
+
         val("visualScale");
 
-    // Limitación estrictamente gráfica.
-    // No constituye una solución de contacto.
+    // Limitación exclusivamente gráfica.
+    // No corresponde a una solución de contacto.
 
     const target = clamp(
 
@@ -1914,8 +2544,9 @@ function updateCatheter(physics,dt) {
 
     visualDelta +=
 
-        (target-visualDelta)*
-        (1-Math.exp(-dt/0.18));
+        (target-visualDelta) *
+
+        (dt>0 ? 1-Math.exp(-dt/0.18) : 1);
 
     if(catheterMesh) {
 
@@ -1947,65 +2578,81 @@ function updateCatheter(physics,dt) {
 
     );
 
-    microcoil.position.set(
+    const tip = curve.getPoint(1);
 
-        position,
+    microcoil.position.copy(tip);
 
-        AXIS_HEIGHT,
+    microcoil.quaternion.setFromUnitVectors(
 
-        visualDelta
+        V(1,0,0),
 
-    );
-
-    const visualAngle = Math.atan2(
-
-        2*visualDelta,
-
-        val("free")
+        curve.getTangent(1).normalize()
 
     );
 
-    microcoil.rotation.y =
-        -visualAngle;
+    microLabel.position.copy(tip).add(
 
-    microLabel.position.set(
-
-        position,
-
-        AXIS_HEIGHT+2.5,
-
-        visualDelta
+        V(0,2.5,0)
 
     );
 
-    momentArrow.position.copy(
+    // Momento dipolar de referencia.
 
-        microcoil.position
-
-    );
+    momentArrow.position.copy(tip);
 
     momentArrow.visible =
+
+        physics.valid &&
+
         Math.abs(physics.m)>1e-12;
 
     if(momentArrow.visible) {
 
-        // El vector se dibuja según la orientación
-        // física estimada, no la ampliación gráfica.
-
-        const sign =
-            Math.sign(physics.m);
-
         momentArrow.setDirection(
 
-            V(
+            physics.moment.clone().normalize()
 
-                sign*Math.cos(physics.phi),
+        );
 
-                0,
+    }
 
-                sign*Math.sin(physics.phi)
+    // Campo magnético local.
 
-            ).normalize()
+    localFieldArrow.position.copy(tip);
+
+    localFieldArrow.visible =
+
+        $("showField").checked &&
+
+        physics.valid &&
+
+        physics.B.length()>1e-10;
+
+    if(localFieldArrow.visible) {
+
+        localFieldArrow.setDirection(
+
+            physics.B.clone().normalize()
+
+        );
+
+    }
+
+    // Torque vectorial.
+
+    torqueArrow.position.copy(tip);
+
+    torqueArrow.visible =
+
+        physics.valid &&
+
+        physics.torque.length()>1e-14;
+
+    if(torqueArrow.visible) {
+
+        torqueArrow.setDirection(
+
+            physics.torque.clone().normalize()
 
         );
 
@@ -2017,7 +2664,7 @@ function updateCatheter(physics,dt) {
 
 
 // ======================================================
-// 18. MODELO DE BOMBEO PULSÁTIL
+// 19. MODELO DE BOMBEO PULSÁTIL
 // ======================================================
 
 function calculateFlow() {
@@ -2028,48 +2675,42 @@ function calculateFlow() {
 
     const amplitude = val("amplitude");
 
-    const frequency =
-        bpm/60;
+    const frequency = bpm/60;
 
-    const omega =
-        2*Math.PI*frequency;
+    const omega = 2*Math.PI*frequency;
 
     const Q = pumpOn
 
         ? Q0*(
+
             1+
+
             amplitude*Math.sin(omega*time)
+
         )
 
         : 0;
 
-    // Conversión de L/min a m³/s.
+    const Q_SI = Q*1e-3/60;
 
-    const Q_SI =
-        Q*1e-3/60;
+    const area = Math.PI*VESSEL_RADIUS**2;
 
-    const area =
-        Math.PI*VESSEL_RADIUS**2;
+    const velocity = Q_SI/area;
 
-    const velocity =
-        Q_SI/area;
+    const isBlood = $("fluid").value==="blood";
 
-    const isBlood =
-        $("fluid").value==="blood";
+    const density = isBlood ? 1060 : 998;
 
-    // Sangre: aproximación newtoniana.
-
-    const density =
-        isBlood ? 1060 : 998;
-
-    const viscosity =
-        isBlood ? 0.0035 : 0.001;
+    const viscosity = isBlood ? 0.0035 : 0.001;
 
     const Reynolds =
 
-        density*
-        velocity*
-        2*VESSEL_RADIUS/
+        density *
+
+        velocity *
+
+        2*VESSEL_RADIUS /
+
         viscosity;
 
     return {
@@ -2098,14 +2739,24 @@ function calculateFlow() {
 
 
 // ======================================================
-// 19. TRANSPORTE DE TRAZADORES
+// 20. TRANSPORTE DE TRAZADORES
+// ======================================================
+//
+// Conservación ideal del caudal en la bifurcación:
+//
+// Q = Q1 + Q2
+//
+// Para ramas simétricas de igual sección:
+//
+// Q1 = Q2 = Q/2
 // ======================================================
 
 function updateParticles(flow,dt) {
 
     flowPhase = (
 
-        flowPhase+
+        flowPhase +
+
         flow.velocity*100*dt/totalLength
 
     )%1;
@@ -2130,50 +2781,88 @@ function updateParticles(flow,dt) {
 
     );
 
-    const yReference =
-        V(0,1,0);
+    const yReference = V(0,1,0);
 
-    for(const particle of particles) {
+    for(let j=0;j<particles.length;j++) {
 
-        const u = (
+        const particle = particles[j];
 
-            flowPhase+
-            particle.offset
+        let path = flowPath;
 
-        )%1;
+        let u;
 
-        const point =
-            flowPath.getPointAt(u);
+        if(
 
-        const tangent =
+            bifurcationEnabled &&
 
-            flowPath.getTangentAt(u)
-                .normalize();
+            branchLoops.length===2
+
+        ) {
+
+            const loop = branchLoops[j%2];
+
+            path = loop.path;
+
+            if(!Number.isFinite(particle.branchDistance)) {
+
+                particle.branchDistance =
+
+                    particle.offset*loop.length;
+
+            }
+
+            const split =
+
+                particle.branchDistance>=loop.splitStart &&
+
+                particle.branchDistance<loop.splitEnd;
+
+            particle.branchDistance = (
+
+                particle.branchDistance +
+
+                flow.velocity*100*dt*(split?0.5:1)
+
+            )%loop.length;
+
+            u = particle.branchDistance/loop.length;
+
+        } else {
+
+            u = (flowPhase+particle.offset)%1;
+
+        }
+
+        const point = path.getPoint(u);
+
+        const tangent = path.getTangent(u).normalize();
 
         const reference =
-            Math.abs(
-                tangent.dot(yReference)
-            )>0.95
+
+            Math.abs(tangent.dot(yReference))>0.95
 
                 ? V(0,0,1)
 
                 : yReference;
 
-        const normal =
-            tangent.clone()
-                .cross(reference)
-                .normalize();
+        const normal = tangent.clone()
 
-        const binormal =
-            tangent.clone()
-                .cross(normal)
-                .normalize();
+            .cross(reference)
+
+            .normalize();
+
+        const binormal = tangent.clone()
+
+            .cross(normal)
+
+            .normalize();
 
         point.addScaledVector(
 
             normal,
 
-            particle.radialOffset*
+            particle.radialOffset *
+
             Math.cos(particle.angle)
 
         );
@@ -2182,7 +2871,8 @@ function updateParticles(flow,dt) {
 
             binormal,
 
-            particle.radialOffset*
+            particle.radialOffset *
+
             Math.sin(particle.angle)
 
         );
@@ -2200,31 +2890,32 @@ function updateParticles(flow,dt) {
     }
 
     pumpMaterial.emissive.setHex(
+
         pumpOn ? 0x0c4149 : 0x000000
+
     );
 
     pumpMaterial.emissiveIntensity =
+
         pumpOn ? 0.6 : 0;
 
 }
 
 
 // ======================================================
-// 20. GRÁFICA DE BOMBEO EN TIEMPO REAL
+// 21. GRÁFICA DE BOMBEO PULSÁTIL
 // ======================================================
 
 const pulseCanvas = $("pulseGraph");
 
-const pulseCtx =
-    pulseCanvas.getContext("2d");
+const pulseCtx = pulseCanvas.getContext("2d");
+
 
 function drawPulseGraph(flow) {
 
-    const w =
-        pulseCanvas.clientWidth;
+    const w = pulseCanvas.clientWidth;
 
-    const h =
-        pulseCanvas.clientHeight;
+    const h = pulseCanvas.clientHeight;
 
     if(!w || !h) return;
 
@@ -2236,44 +2927,43 @@ function drawPulseGraph(flow) {
 
     ) {
 
-        pulseCanvas.width=w;
+        pulseCanvas.width = w;
 
-        pulseCanvas.height=h;
+        pulseCanvas.height = h;
 
     }
 
     pulseCtx.clearRect(0,0,w,h);
 
-    const left=43;
+    const left = 43;
 
-    const right=w-12;
+    const right = w-12;
 
-    const top=10;
+    const top = 10;
 
-    const bottom=h-28;
+    const bottom = h-28;
 
-    const duration =
-        180/flow.bpm;
+    const duration = 180/flow.bpm;
 
-    const maxQ =
-        Math.max(
-            1,
-            flow.Q0*(1+flow.amplitude)*1.15
-        );
+    const maxQ = Math.max(
 
-    const startTime =
-        time-duration;
+        1,
 
-    pulseCtx.font="11px Arial";
+        flow.Q0*(1+flow.amplitude)*1.15
 
-    pulseCtx.fillStyle="#91a8bc";
+    );
+
+    const startTime = time-duration;
+
+    pulseCtx.font = "11px Arial";
+
+    pulseCtx.fillStyle = "#91a8bc";
 
     for(let j=0;j<=4;j++) {
 
-        const y=
-            top+(bottom-top)*j/4;
+        const y = top+(bottom-top)*j/4;
 
-        pulseCtx.strokeStyle="#294053";
+        pulseCtx.strokeStyle = "#294053";
 
         pulseCtx.beginPath();
 
@@ -2297,28 +2987,27 @@ function drawPulseGraph(flow) {
 
     pulseCtx.beginPath();
 
-    pulseCtx.strokeStyle="#e3475b";
+    pulseCtx.strokeStyle = "#e3475b";
 
-    pulseCtx.lineWidth=2;
+    pulseCtx.lineWidth = 2;
 
-    const samples=200;
+    const samples = 200;
 
     for(let j=0;j<=samples;j++) {
 
-        const t =
-            startTime+
-            duration*j/samples;
+        const t = startTime+duration*j/samples;
 
         const Q = pumpOn
 
             ? flow.Q0*(
 
                 1+
-                flow.amplitude*
+
+                flow.amplitude *
+
                 Math.sin(
 
-                    2*Math.PI*
-                    flow.bpm*t/60
+                    2*Math.PI*flow.bpm*t/60
 
                 )
 
@@ -2326,13 +3015,9 @@ function drawPulseGraph(flow) {
 
             : 0;
 
-        const x =
-            left+
-            (right-left)*j/samples;
+        const x = left+(right-left)*j/samples;
 
-        const y =
-            bottom-
-            (bottom-top)*Q/maxQ;
+        const y = bottom-(bottom-top)*Q/maxQ;
 
         if(j===0) {
 
@@ -2348,10 +3033,74 @@ function drawPulseGraph(flow) {
 
     pulseCtx.stroke();
 
-    pulseCtx.fillStyle="#91a8bc";
+    // Curva adicional del caudal por rama.
+
+    if(bifurcationEnabled) {
+
+        pulseCtx.beginPath();
+
+        pulseCtx.strokeStyle = "#63d8e5";
+
+        for(let j=0;j<=samples;j++) {
+
+            const t = startTime+duration*j/samples;
+
+            const q = pumpOn
+
+                ? flow.Q0*(
+
+                    1+
+
+                    flow.amplitude *
+
+                    Math.sin(
+
+                        2*Math.PI*flow.bpm*t/60
+
+                    )
+
+                )/2
+
+                : 0;
+
+            const x = left+(right-left)*j/samples;
+
+            const y = bottom-(bottom-top)*q/maxQ;
+
+            if(j===0) {
+
+                pulseCtx.moveTo(x,y);
+
+            } else {
+
+                pulseCtx.lineTo(x,y);
+
+            }
+
+        }
+
+        pulseCtx.stroke();
+
+        pulseCtx.fillStyle = "#63d8e5";
+
+        pulseCtx.fillText(
+
+            "Q/2 por rama",
+
+            Math.max(left,right-92),
+
+            top+12
+
+        );
+
+    }
+
+    pulseCtx.fillStyle = "#91a8bc";
 
     pulseCtx.fillText(
+
         "Q (L/min)",5,10
+
     );
 
     pulseCtx.fillText(
@@ -2365,10 +3114,10 @@ function drawPulseGraph(flow) {
     );
 
     const currentY =
-        bottom-
-        (bottom-top)*flow.Q/maxQ;
 
-    pulseCtx.fillStyle="#ff8995";
+        bottom-(bottom-top)*flow.Q/maxQ;
+
+    pulseCtx.fillStyle = "#ff8995";
 
     pulseCtx.beginPath();
 
@@ -2392,33 +3141,41 @@ function drawPulseGraph(flow) {
 
 
 // ======================================================
-// 21. RESULTADOS NUMÉRICOS
+// 22. RESULTADOS NUMÉRICOS
 // ======================================================
 
 function updateMetrics(
+
     mechanics,
+
     flow,
+
     requestedVisual
+
 ) {
 
     $("B").textContent =
 
         (mechanics.B.length()*1000)
+
             .toFixed(3)+" mT";
 
     $("torque").textContent =
 
         (mechanics.bendingTorque*1e9)
+
             .toFixed(3)+" nN·m";
 
     $("delta").textContent =
 
         (mechanics.delta*1e6)
+
             .toFixed(3)+" µm";
 
     $("angle").textContent =
 
         (mechanics.phi*180/Math.PI)
+
             .toFixed(4)+"°";
 
     $("Q").textContent =
@@ -2428,6 +3185,7 @@ function updateMetrics(
     $("velocity").textContent =
 
         (flow.velocity*100)
+
             .toFixed(2)+" cm/s";
 
     $("Re").textContent =
@@ -2437,9 +3195,157 @@ function updateMetrics(
     $("distance").textContent =
 
         (position+30)
+
             .toFixed(2)+" cm";
 
-    let warning="";
+    let warning = geometryWarning;
+
+    if(!mechanics.valid) {
+
+        for(const id of [
+
+            "B",
+
+            "torque",
+
+            "delta",
+
+            "angle"
+
+        ]) {
+
+            $(id).textContent = "Fuera del modelo";
+
+        }
+
+        warning +=
+
+            "Punto próximo al devanado: " +
+
+            "campo filamentario no válido. ";
+
+    }
+
+    // Comparación con el conducto recto,
+    // manteniendo la misma coordenada longitudinal X.
+
+    const straightB = fieldAt(position,0);
+
+    const referenceTorque =
+
+        mechanics.m*straightB.z;
+
+    const theta =
+
+        mechanics.valid &&
+
+        mechanics.B.length()>1e-10 &&
+
+        Math.abs(mechanics.m)>1e-12
+
+        ? Math.acos(
+
+            clamp(
+
+                mechanics.moment.dot(mechanics.B) /
+
+                (
+
+                    Math.abs(mechanics.m) *
+
+                    mechanics.B.length()
+
+                ),
+
+                -1,
+
+                1
+
+            )
+
+        )*180/Math.PI
+
+        : null;
+
+    const change =
+
+        mechanics.valid &&
+
+        Math.abs(referenceTorque)>1e-14
+
+        ? 100*(
+
+            Math.abs(mechanics.bendingTorque) /
+
+            Math.abs(referenceTorque)-1
+
+        )
+
+        : null;
+
+    if(bifurcationEnabled) {
+
+        $("magneticAngle").textContent =
+
+            theta===null
+
+                ? "—"
+
+                : theta.toFixed(2)+"°";
+
+        $("straightTorque").textContent =
+
+            (referenceTorque*1e9)
+
+                .toFixed(3)+" nN·m";
+
+        $("torqueChange").textContent =
+
+            change===null
+
+                ? "—"
+
+                : (change>0?"+":"")+
+
+                    change.toFixed(1)+"%";
+
+        $("branchFlow").textContent =
+
+            (flow.Q/2).toFixed(2)+" L/min";
+
+        const side =
+
+            mechanics.bendingTorque>1e-14
+
+                ? "+Z"
+
+                : mechanics.bendingTorque< -1e-14
+
+                    ? "−Z"
+
+                    : "indeterminado";
+
+        $("branchInfo").textContent =
+
+            (branchMessage?branchMessage+" · ":"") +
+
+            "Rama elegida: " +
+
+            (branchSign>0?"+Z":"−Z") +
+
+            " · Flexión local: " +
+
+            (mechanics.valid?side:"—");
+
+        warning +=
+
+            "Bifurcación ideal: Q/2 por rama " +
+
+            "de igual sección; no se calcula " +
+
+            "contacto ni navegación autónoma. ";
+
+    }
 
     if(Math.abs(requestedVisual)>0.72) {
 
@@ -2481,25 +3387,69 @@ function updateMetrics(
 
         "Geometría de referencia editable. " +
 
-        "El avance axial no representa propulsión " +
+        "El avance axial no representa " +
 
-        "magnética autónoma.";
+        "propulsión magnética autónoma.";
 
-    $("warning").textContent=warning;
+    $("warning").textContent = warning;
 
     lastResults = {
 
         time_s: time,
+
+        bifurcation:
+
+            bifurcationEnabled?1:0,
+
+        branch_sign:
+
+            bifurcationEnabled?branchSign:0,
+
+        branch_angle_deg:
+
+            bifurcationEnabled?branchAngle:0,
+
+        local_x_cm:
+
+            mechanics.centerline.x,
+
+        local_z_cm:
+
+            mechanics.centerline.z,
+
+        magnetic_angle_deg: theta,
+
+        straight_bending_torque_nNm:
+
+            referenceTorque*1e9,
+
+        torque_magnitude_change_percent:
+
+            change,
+
+        branch_flow_L_min:
+
+            bifurcationEnabled?flow.Q/2:0,
+
+        field_valid:
+
+            mechanics.valid?1:0,
 
         N1: val("n1"),
 
         N2: val("n2"),
 
         I1_A: $("fieldOn").checked
-            ? val("i1") : 0,
+
+            ? val("i1")
+
+            : 0,
 
         I2_A: $("fieldOn").checked
-            ? val("i2") : 0,
+
+            ? val("i2")
+
+            : 0,
 
         radius_cm: val("radius"),
 
@@ -2559,30 +3509,30 @@ function updateMetrics(
 
 
 // ======================================================
-// 22. CONFIGURACIONES DE BOBINAS
+// 23. CONFIGURACIONES DE BOBINAS
 // ======================================================
 
-$("preset").onchange=()=>{
+$("preset").onchange = () => {
 
-    const preset=$("preset").value;
+    const preset = $("preset").value;
 
     if(preset==="custom") return;
 
     if(preset==="2000") {
 
-        $("n1").value=2000;
+        $("n1").value = 2000;
 
-        $("n2").value=2000;
+        $("n2").value = 2000;
 
-        $("radius").value=7.5;
+        $("radius").value = 7.5;
 
-        $("length").value=30;
+        $("length").value = 30;
 
-        $("gap").value=5;
+        $("gap").value = 5;
 
     } else {
 
-        $("n1").value=
+        $("n1").value =
 
             preset==="mixed"
 
@@ -2590,7 +3540,7 @@ $("preset").onchange=()=>{
 
                 : Number(preset);
 
-        $("n2").value=
+        $("n2").value =
 
             preset==="mixed"
 
@@ -2598,19 +3548,20 @@ $("preset").onchange=()=>{
 
                 : Number(preset);
 
-        $("radius").value=5;
+        $("radius").value = 5;
 
-        $("length").value=1;
+        $("length").value = 1;
 
-        $("gap").value=4;
+        $("gap").value = 4;
 
     }
 
-    magneticDirty=true;
+    magneticDirty = true;
 
     updateControlLabels();
 
 };
+
 
 for(const id of [
 
@@ -2630,11 +3581,11 @@ for(const id of [
 
         "input",
 
-        ()=>{
+        () => {
 
-            magneticDirty=true;
+            magneticDirty = true;
 
-            $("preset").value="custom";
+            $("preset").value = "custom";
 
         }
 
@@ -2644,62 +3595,172 @@ for(const id of [
 
 
 // ======================================================
-// 23. MOVIMIENTO LONGITUDINAL
+// 24. MOVIMIENTO LONGITUDINAL
 // ======================================================
 
 function setAutomatic(state) {
 
-    automatic=state;
+    automatic = state;
 
-    $("auto").textContent=
+    $("auto").textContent = automatic
 
-        automatic
+        ? "Detener recorrido automático"
 
-            ? "Detener recorrido automático"
-
-            : "Iniciar recorrido automático";
+        : "Iniciar recorrido automático";
 
 }
 
-$("auto").onclick=()=>{
+
+$("auto").onclick = () => {
 
     setAutomatic(!automatic);
 
 };
 
+
 function changePosition(x) {
 
-    const previous=position;
+    const previous = routePoint(position);
 
-    position=clamp(x,-20,25);
+    position = clamp(x,-20,25);
 
-    $("position").value=position;
+    $("position").value = position;
 
     if($("follow").checked) {
 
-        const dx=position-previous;
+        const shift =
 
-        camera.position.x+=dx;
+            routePoint(position).sub(previous);
 
-        orbit.target.x+=dx;
+        camera.position.add(shift);
+
+        orbit.target.add(shift);
 
     }
 
 }
 
-$("position").oninput=()=>{
+
+// ======================================================
+// 25. CONTROLES DE BIFURCACIÓN
+// ======================================================
+
+$("bifurcationToggle").onclick = () => {
 
     setAutomatic(false);
 
-    changePosition(
+    $("follow").checked = false;
 
-        val("position")
-
-    );
+    setBifurcation(!bifurcationEnabled);
 
 };
 
-$("forward").onclick=()=>{
+
+$("branchAngle").oninput = () => {
+
+    branchAngle = val("branchAngle");
+
+    $("branchAngleOut").textContent =
+
+        branchAngle+"°";
+
+    $("follow").checked = false;
+
+    branchMessage = "";
+
+    rebuildBranches();
+
+};
+
+
+$("branchChoice").onchange = () => {
+
+    setAutomatic(false);
+
+    $("follow").checked = false;
+
+    branchSign = Number($("branchChoice").value);
+
+    branchMessage = "";
+
+    visualDelta = 0;
+
+};
+
+
+$("goJunction").onclick = () => {
+
+    setAutomatic(false);
+
+    changePosition(0);
+
+};
+
+
+// Selección idealizada según el torque
+// magnético calculado en la unión vascular.
+
+$("branchByTorque").onclick = () => {
+
+    setAutomatic(false);
+
+    $("follow").checked = false;
+
+    if(magneticDirty) {
+
+        rebuildField();
+
+    }
+
+    changePosition(0);
+
+    const physics = calculateMechanics();
+
+    if(
+
+        !physics.valid ||
+
+        Math.abs(physics.bendingTorque)<1e-14
+
+    ) {
+
+        branchMessage =
+
+            "Torque nulo o no válido en la unión; " +
+
+            "sin sugerencia";
+
+        return;
+
+    }
+
+    branchSign = Math.sign(
+
+        physics.bendingTorque
+
+    );
+
+    $("branchChoice").value = String(branchSign);
+
+    branchMessage =
+
+        "Rama sugerida por torque en la unión";
+
+    visualDelta = 0;
+
+};
+
+
+$("position").oninput = () => {
+
+    setAutomatic(false);
+
+    changePosition(val("position"));
+
+};
+
+
+$("forward").onclick = () => {
 
     setAutomatic(false);
 
@@ -2707,7 +3768,8 @@ $("forward").onclick=()=>{
 
 };
 
-$("back").onclick=()=>{
+
+$("back").onclick = () => {
 
     setAutomatic(false);
 
@@ -2715,86 +3777,73 @@ $("back").onclick=()=>{
 
 };
 
-$("reverse").onclick=()=>{
 
-    $("autoPolarity").checked=false;
+$("reverse").onclick = () => {
 
-    $("ic").value=-val("ic");
+    $("autoPolarity").checked = false;
+
+    $("ic").value = -val("ic");
+
+    branchMessage = "";
 
 };
 
-$("pumpToggle").onclick=()=>{
 
-    pumpOn=!pumpOn;
+$("pumpToggle").onclick = () => {
 
-    $("pumpToggle").textContent=
+    pumpOn = !pumpOn;
 
-        pumpOn
+    $("pumpToggle").textContent = pumpOn
 
-            ? "Apagar bomba"
+        ? "Apagar bomba"
 
-            : "Encender bomba";
+        : "Encender bomba";
 
 };
 
 
 // ======================================================
-// 24. CÁMARAS INTERACTIVAS
+// 26. CÁMARAS INTERACTIVAS
 // ======================================================
 
 function overviewCamera() {
 
-    $("follow").checked=false;
+    $("follow").checked = false;
 
-    camera.position.set(
+    camera.position.set(90,70,100);
 
-        90,70,100
-
-    );
-
-    orbit.target.set(
-
-        0,12,0
-
-    );
+    orbit.target.set(0,12,0);
 
     orbit.update();
 
 }
 
-$("overview").onclick=overviewCamera;
 
-$("focus").onclick=()=>{
+$("overview").onclick = overviewCamera;
 
-    camera.position.set(
 
-        position+2,
+$("focus").onclick = () => {
 
-        AXIS_HEIGHT+2,
+    const tip = routePoint(position);
 
-        4
+    camera.position.copy(tip).add(
 
-    );
-
-    orbit.target.set(
-
-        position,
-
-        AXIS_HEIGHT,
-
-        visualDelta
+        V(2,2,4)
 
     );
 
-    $("follow").checked=true;
+    orbit.target.copy(tip);
+
+    $("follow").checked = true;
 
     orbit.update();
 
 };
 
-$("top").onclick=()=>{
 
-    $("follow").checked=false;
+$("top").onclick = () => {
+
+    $("follow").checked = false;
 
     camera.position.set(
 
@@ -2804,7 +3853,11 @@ $("top").onclick=()=>{
 
     orbit.target.set(
 
-        0,AXIS_HEIGHT,0
+        0,
+
+        AXIS_HEIGHT,
+
+        0
 
     );
 
@@ -2812,70 +3865,85 @@ $("top").onclick=()=>{
 
 };
 
-$("pause").onclick=()=>{
 
-    running=!running;
+$("pause").onclick = () => {
 
-    $("pause").textContent=
+    running = !running;
 
-        running
+    $("pause").textContent = running
 
-            ? "Pausar simulación"
+        ? "Pausar simulación"
 
-            : "Reanudar simulación";
+        : "Reanudar simulación";
 
 };
 
 
 // ======================================================
-// 25. RESTABLECER PARÁMETROS
+// 27. RESTABLECER PARÁMETROS
 // ======================================================
 
-$("reset").onclick=()=>{
+$("reset").onclick = () => {
 
     for(const definitions of
 
         Object.values(controlDefinitions)) {
 
-        definitions.forEach(def=>{
+        definitions.forEach(def => {
 
-            $(def[0]).value=def[5];
+            $(def[0]).value = def[5];
 
         });
 
     }
 
-    time=0;
+    time = 0;
 
-    position=0;
+    branchSign = 1;
 
-    flowPhase=0;
+    branchAngle = 30;
 
-    visualDelta=0;
+    $("branchChoice").value = "1";
 
-    running=true;
+    $("branchAngle").value = "30";
 
-    pumpOn=true;
+    $("branchAngleOut").textContent = "30°";
 
-    motionDirection=1;
+    setBifurcation(false);
 
-    magneticDirty=true;
+    position = 0;
 
-    $("preset").value="mixed";
+    flowPhase = 0;
 
-    $("fieldOn").checked=true;
+    visualDelta = 0;
 
-    $("showField").checked=true;
+    running = true;
 
-    $("autoPolarity").checked=false;
+    pumpOn = true;
 
-    $("visualScale").value="1000";
+    motionDirection = 1;
 
-    $("fluid").value="blood";
+    magneticDirty = true;
 
-    $("pause").textContent="Pausar simulación";
+    $("preset").value = "mixed";
 
-    $("pumpToggle").textContent="Apagar bomba";
+    $("fieldOn").checked = true;
+
+    $("showField").checked = true;
+
+    $("autoPolarity").checked = false;
+
+    $("visualScale").value = "1000";
+
+    $("fluid").value = "blood";
+
+    $("pause").textContent =
+
+        "Pausar simulación";
+
+    $("pumpToggle").textContent =
+
+        "Apagar bomba";
 
     setAutomatic(false);
 
@@ -2885,46 +3953,44 @@ $("reset").onclick=()=>{
 
 
 // ======================================================
-// 26. EXPORTACIÓN DE RESULTADOS
+// 28. EXPORTACIÓN DE RESULTADOS CSV
 // ======================================================
 
-$("export").onclick=()=>{
+$("export").onclick = () => {
 
-    const keys=
-
-        Object.keys(lastResults);
+    const keys = Object.keys(lastResults);
 
     if(!keys.length) return;
 
-    const csv=
+    const csv =
 
         keys.join(",")+"\n"+
 
         keys.map(
 
-            key=>lastResults[key]
+            key => lastResults[key] ?? ""
 
         ).join(",");
 
-    const blob=new Blob(
+    const blob = new Blob(
 
         [csv],
 
-        {type:"text/csv;charset=utf-8"}
+        {
+
+            type: "text/csv;charset=utf-8"
+
+        }
 
     );
 
-    const url=
+    const url = URL.createObjectURL(blob);
 
-        URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
 
-    const anchor=
+    anchor.href = url;
 
-        document.createElement("a");
-
-    anchor.href=url;
-
-    anchor.download=
+    anchor.download =
 
         "magnetic_vascular_phantom.csv";
 
@@ -2942,32 +4008,31 @@ $("export").onclick=()=>{
 
 
 // ======================================================
-// 27. ANIMACIÓN PRINCIPAL
+// 29. ANIMACIÓN PRINCIPAL
 // ======================================================
 
-const clock=new THREE.Clock();
+const clock = new THREE.Clock();
 
-let accumulator=0;
+let accumulator = 0;
+
 
 function animate() {
 
-    const frameDt=
+    const frameDt = Math.min(
 
-        Math.min(
+        clock.getDelta(),
 
-            clock.getDelta(),
+        0.05
 
-            0.05
+    );
 
-        );
-
-    const dt=running
+    const dt = running
 
         ? frameDt
 
         : 0;
 
-    time+=dt;
+    time += dt;
 
     if(magneticDirty) {
 
@@ -2981,51 +4046,47 @@ function animate() {
 
         changePosition(
 
-            position+
+            position +
 
-            motionDirection*
+            motionDirection *
 
-            val("speed")*dt
+            val("speed") *
+
+            dt
 
         );
 
         if(position>=25) {
 
-            motionDirection=-1;
+            motionDirection = -1;
 
         }
 
         if(position<=-20) {
 
-            motionDirection=1;
+            motionDirection = 1;
 
         }
 
     }
 
-    const mechanics=
-
-        calculateMechanics();
-
-    const flow=
-
-        calculateFlow();
+    const flow = calculateFlow();
 
     updateParticles(flow,dt);
 
-    accumulator+=frameDt;
+    accumulator += frameDt;
 
     if(accumulator>=1/30) {
 
-        const visual=
+        const mechanics = calculateMechanics();
 
-            updateCatheter(
+        const visual = updateCatheter(
 
-                mechanics,
+            mechanics,
 
-                running ? accumulator : 0
+            running?accumulator:0
 
-            );
+        );
 
         updateFieldArrows();
 
@@ -3043,11 +4104,11 @@ function animate() {
 
         drawPulseGraph(flow);
 
-        accumulator=0;
+        accumulator = 0;
 
     }
 
-    $("status").textContent=
+    $("status").textContent =
 
         !running
 
@@ -3067,20 +4128,18 @@ function animate() {
 
 
 // ======================================================
-// 28. AJUSTE RESPONSIVO
+// 30. AJUSTE RESPONSIVO
 // ======================================================
 
 function resize() {
 
-    const width=
+    const width = viewport.clientWidth;
 
-        viewport.clientWidth;
+    const height = viewport.clientHeight;
 
-    const height=
+    if(!width || !height) return;
 
-        viewport.clientHeight;
-
-    camera.aspect=width/height;
+    camera.aspect = width/height;
 
     camera.updateProjectionMatrix();
 
@@ -3094,9 +4153,12 @@ function resize() {
 
 }
 
-new ResizeObserver(resize)
+new ResizeObserver(resize).observe(viewport);
 
-    .observe(viewport);
+
+// ======================================================
+// 31. INICIALIZACIÓN
+// ======================================================
 
 resize();
 
@@ -3104,7 +4166,14 @@ rebuildField();
 
 renderer.setAnimationLoop(animate);
 
+
+// ======================================================
+// FIN DEL SIMULADOR
+// MAGNETIC VASCULAR PHANTOM - UNMSM
+// ======================================================
+
 </script>
 
 </body>
+
 </html>
