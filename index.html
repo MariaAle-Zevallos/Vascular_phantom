@@ -4167,6 +4167,150 @@ rebuildField();
 renderer.setAnimationLoop(animate);
 
 
+// ============================================================
+// 32. PESTANA DE RESULTADOS CIENTIFICOS
+// ============================================================
+
+import("./js/scientific-results.js")
+
+    .then(({ installScientificResults }) => {
+
+        installScientificResults({
+
+            // Reutilizar la funcion de Biot-Savart
+            // del simulador original.
+
+            coilFieldAtX,
+
+
+            // Capturar los parametros actuales
+            // de la simulacion.
+
+            snapshot: () => {
+
+                let centralCurrent =
+                    val("ic")/1000;
+
+                // Considerar la polaridad instantanea.
+
+                if($("autoPolarity").checked) {
+
+                    centralCurrent *=
+
+                        Math.floor(time/3)%2===0
+
+                            ? 1
+
+                            : -1;
+
+                }
+
+
+                const m =
+
+                    val("nc") *
+
+                    centralCurrent *
+
+                    Math.PI *
+
+                    MICRO_RADIUS**2;
+
+
+                return {
+
+                    // Geometria vascular.
+
+                    x: position,
+
+                    branch: bifurcationEnabled,
+
+                    sign: branchSign,
+
+                    angle: branchAngle,
+
+                    smooth: BRANCH_SMOOTH,
+
+
+                    // Bobinas electromagneticas.
+
+                    n1: val("n1"),
+
+                    n2: val("n2"),
+
+                    i1: $("fieldOn").checked
+
+                        ? val("i1")
+
+                        : 0,
+
+                    i2: $("fieldOn").checked
+
+                        ? val("i2")
+
+                        : 0,
+
+                    radius: val("radius"),
+
+                    length: val("length"),
+
+                    gap: val("gap"),
+
+
+                    // Microbobina y cateter.
+
+                    m: m,
+
+                    E: val("young"),
+
+                    Lf: val("free")/100,
+
+                    IG: IG,
+
+
+                    // Modelo hidrodinamico.
+
+                    Q0: pumpOn
+
+                        ? val("flow")
+
+                        : 0,
+
+                    bpm: val("bpm"),
+
+                    amplitude: val("amplitude")
+
+                };
+
+            }
+
+        });
+
+        console.log(
+
+            "Resultados científicos instalados correctamente."
+
+        );
+
+    })
+
+    .catch(error => {
+
+        console.error(
+
+            "Error al cargar los resultados científicos:",
+
+            error
+
+        );
+
+    });
+
+
+// ============================================================
+// FIN DEL MODULO DE INTEGRACION
+// ============================================================
+
 // ======================================================
 // FIN DEL SIMULADOR
 // MAGNETIC VASCULAR PHANTOM - UNMSM
